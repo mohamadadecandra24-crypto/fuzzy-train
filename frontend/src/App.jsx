@@ -31,10 +31,8 @@ function App() {
     <div style={{ maxWidth: "800px", margin: "0 auto", padding: "24px" }}>
       <h1>Arsip Materi</h1>
 
-      {/* 1. Keadaan Memuat */}
       {sedangMemuat && <p>Memuat…</p>}
 
-      {/* 2. Keadaan Galat + Tombol Coba lagi */}
       {!sedangMemuat && galat && (
         <div
           style={{
@@ -51,12 +49,10 @@ function App() {
         </div>
       )}
 
-      {/* 3. Keadaan Daftar Kosong */}
       {!sedangMemuat && !galat && materi.length === 0 && (
         <p>Belum ada materi</p>
       )}
 
-      {/* Keadaan Data Berhasil Dimuat */}
       {!sedangMemuat && !galat && materi.length > 0 && (
         <DaftarMateri materi={materi} />
       )}

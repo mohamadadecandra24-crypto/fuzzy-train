@@ -1,0 +1,25 @@
+{
+  "name": "dolan-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Backend REST API untuk DOLAN (Digital Olah Logika Ajar Nusantara)",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch --env-file=.env src/server.js",
+    "start": "node --env-file=.env src/server.js"
+  },
+  "keywords": [
+    "dolan",
+    "edukasi",
+    "kuis",
+    "express",
+    "mysql2"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "mysql2": "^3.24.6"
+  }
+}
