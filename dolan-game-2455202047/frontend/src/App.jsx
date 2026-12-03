@@ -1,17 +1,16 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import Home from './pages/Home';
-// Sesuaikan nama file komponen game DOLAN yang ada di folder src/pages/ kamu
-import DolanGame from './pages/Dolan';
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import Home from "./pages/Home";
+import BankSoal from "./pages/BankSoal";
+import DolanGame from "./pages/Dolan";
 
-function App() {
+export default function App() {
   return (
-    <Router>
+    <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/bank-soal" element={<BankSoal />} />
         <Route path="/dolan" element={<DolanGame />} />
       </Routes>
-    </Router>
+    </BrowserRouter>
   );
 }
-
-export default App;
