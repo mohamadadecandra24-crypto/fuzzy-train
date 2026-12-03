@@ -1,112 +1,413 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom'; // Gunakan ini jika memakai React Router
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import DashboardLayout from "../components/DashboardLayout";
+
+const latestQuestions = [
+  {
+    id: 1,
+    code: "C2",
+    badgeBg: "#fffbeb",
+    badgeColor: "#d97706",
+    title: "Suku ke-5 barisan aritmetika 3, 7, 11, ... adalah?",
+    type: "Pilihan ganda",
+    duration: "20 dtk",
+  },
+  {
+    id: 2,
+    code: "C3",
+    badgeBg: "#ecfdf5",
+    badgeColor: "#059669",
+    title: "Jumlah 10 suku pertama deret 2 + 4 + 6 + ... adalah?",
+    type: "Pilihan ganda",
+    duration: "30 dtk",
+  },
+  {
+    id: 3,
+    code: "C4",
+    badgeBg: "#eef2ff",
+    badgeColor: "#4f46e5",
+    title: "Tabungan naik Rp5.000 per minggu dari Rp20.000. ...",
+    type: "Isian singkat",
+    duration: "45 dtk",
+  },
+];
 
 export default function Home() {
-    const [highlightAbout, setHighlightAbout] = useState(false);
+  const navigate = useNavigate();
+  const [importCanceled, setImportCanceled] = useState(false);
+  const [acceptedInvites, setAcceptedInvites] = useState({});
 
-    // Fungsi untuk tombol "Pelajari Lebih Lanjut" (Gambar 3)
-    const handlePelajariLebihLanjut = (e) => {
-        e.preventDefault();
-        const tentangSection = document.getElementById('tentang-dolan');
-        if (tentangSection) {
-            tentangSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const toggleInvite = (id) => {
+    setAcceptedInvites((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
-            // Aktifkan highlight sementara selama 2 detik
-            setHighlightAbout(true);
-            setTimeout(() => {
-                setHighlightAbout(false);
-            }, 2000);
-        }
-    };
-
-    return (
-        <div className="min-h-screen bg-slate-50 text-slate-800 font-sans">
-            {/* HERO & FEATURED GAME CARD (Sesuai Tampilan Gambar 3) */}
-            <section className="max-w-6xl mx-auto px-4 py-12 md:py-20">
-                <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
-
-                    {/* Kolom Kiri: Informasi & Tombol Aksi */}
-                    <div className="lg:col-span-6 p-8 md:p-12 space-y-6">
-                        {/* Badge NEW */}
-                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold tracking-wider uppercase">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            NEW • Game Edukasi
-                        </div>
-
-                        <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight">
-                            DOLAN
-                        </h1>
-
-                        <p className="text-slate-600 text-base md:text-lg leading-relaxed">
-                            Jelajahi kekayaan budaya dan petualangan seru sambil belajar!
-                            Selesaikan berbagai misi interaktif dan kumpulkan poin pengetahuanmu.
-                        </p>
-
-                        {/* Tombol Aksi */}
-                        <div className="flex flex-wrap items-center gap-4 pt-2">
-                            <Link
-                                to="/dolan"
-                                className="px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-lg shadow-indigo-200 transition-all transform hover:-translate-y-0.5"
-                            >
-                                Mainkan Sekarang
-                            </Link>
-
-                            <button
-                                onClick={handlePelajariLebihLanjut}
-                                className="px-6 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition-all"
-                            >
-                                Pelajari Lebih Lanjut
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Kolom Kanan: Preview Gambar Game DOLAN */}
-                    <div className="lg:col-span-6 bg-gradient-to-br from-indigo-50 to-sky-100 p-8 md:p-12 flex justify-center items-center h-full">
-                        <div className="relative w-full max-w-md rounded-2xl overflow-hidden shadow-2xl border-4 border-white">
-                            <img
-                                src="/images/dolan-preview.png"
-                                alt="Preview Game Edukasi DOLAN"
-                                className="w-full h-auto object-cover"
-                            />
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* SECTION TENTANG (Target Scroll & Highlight dari Gambar 3) */}
-            <section className="max-w-5xl mx-auto px-4 pb-20">
-                <div
-                    id="tentang-dolan"
-                    className={`p-8 md:p-10 rounded-3xl bg-white border transition-all duration-700 ${highlightAbout
-                            ? 'ring-4 ring-indigo-400 border-indigo-500 shadow-2xl bg-indigo-50/30'
-                            : 'border-slate-200 shadow-sm'
-                        }`}
-                >
-                    <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mb-4">
-                        Tentang Game Edukasi DOLAN
-                    </h2>
-                    <p className="text-slate-600 leading-relaxed mb-6">
-                        <strong>DOLAN</strong> merupakan aplikasi permainan edukatif berbasis web yang dirancang
-                        untuk mengenalkan wawasan nusantara, budaya lokal, dan logika pemecahan masalah
-                        secara interaktif dan menyenangkan.
-                    </p>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                            <h3 className="font-bold text-slate-800 mb-1">Interaktif</h3>
-                            <p className="text-sm text-slate-600">Tantangan kuis dan eksplorasi visual yang mudah dimainkan.</p>
-                        </div>
-                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                            <h3 className="font-bold text-slate-800 mb-1">Edukatif</h3>
-                            <p className="text-sm text-slate-600">Materi pembelajaran dikemas dalam alur cerita permainan.</p>
-                        </div>
-                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                            <h3 className="font-bold text-slate-800 mb-1">Responsif</h3>
-                            <p className="text-sm text-slate-600">Dapat dimainkan langsung melalui browser desktop maupun ponsel.</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
+  const rightPanel = (
+    <>
+      <section className="card">
+        <div className="section-header">
+          <h2 className="section-title">Notifikasi</h2>
+          <span className="link-action">→</span>
         </div>
-    );
+
+        <div className="side-item">
+          <div
+            className="icon-badge"
+            style={{ background: "#ecfdf5", color: "#10b981" }}
+          >
+            ✓
+          </div>
+          <div>
+            <p className="side-item-title">Sesi selesai</p>
+            <p className="side-item-sub">Speed Clash · XI IPA 2</p>
+          </div>
+        </div>
+
+        <div className="side-item">
+          <div
+            className="icon-badge"
+            style={{ background: "#fffbeb", color: "#f59e0b" }}
+          >
+            !
+          </div>
+          <div>
+            <p className="side-item-title">6 soal perlu review</p>
+            <p className="side-item-sub">Hasil impor CSV Bab 3</p>
+          </div>
+        </div>
+
+        <div className="side-item">
+          <div
+            className="icon-badge"
+            style={{ background: "#eef2ff", color: "#4f46e5" }}
+          >
+            ▣
+          </div>
+          <div>
+            <p className="side-item-title">Smartboard terhubung</p>
+            <p className="side-item-sub">Ruang XI IPA 2</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="card">
+        <div className="section-header">
+          <h2 className="section-title">Tips hari ini</h2>
+          <span className="link-action">→</span>
+        </div>
+
+        <div className="side-item">
+          <div
+            className="icon-badge"
+            style={{ background: "#fef3c7", color: "#d97706" }}
+          >
+            ▶
+          </div>
+          <div>
+            <p className="side-item-title">Campur level Bloom</p>
+            <p className="side-item-sub">
+              Sisipkan 1 soal C4 tiap 3 soal C1–C2 supaya siswa tidak hanya adu
+              cepat.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="card">
+        <div className="section-header">
+          <h2 className="section-title">Ajakan berbagi soal</h2>
+          <span className="link-action">→</span>
+        </div>
+
+        <div className="side-item">
+          <div
+            className="icon-badge"
+            style={{ background: "#f9a8d4", color: "#831843" }}
+          >
+            GM
+          </div>
+          <div>
+            <p className="side-item-title">[Guru Matematika]</p>
+            <p className="side-item-sub">Membagikan 30 soal Bab 2 Fungsi</p>
+            <button
+              type="button"
+              className="btn-blue-sm"
+              onClick={() => toggleInvite("gm")}
+            >
+              {acceptedInvites.gm ? "Diterima ✓" : "Terima"}
+            </button>
+          </div>
+        </div>
+
+        <div className="side-item">
+          <div
+            className="icon-badge"
+            style={{ background: "#6ee7b7", color: "#065f46" }}
+          >
+            GF
+          </div>
+          <div>
+            <p className="side-item-title">[Guru Fisika]</p>
+            <p className="side-item-sub">
+              Mengajak menyusun soal lintas mapel
+            </p>
+            <button
+              type="button"
+              className="btn-blue-sm"
+              onClick={() => toggleInvite("gf")}
+            >
+              {acceptedInvites.gf ? "Diterima ✓" : "Terima"}
+            </button>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+
+  return (
+    <DashboardLayout rightPanel={rightPanel}>
+      {/* Hero Card */}
+      <section className="card hero-card">
+        <h1 className="hero-title">Ubah bab jadi arena kelas</h1>
+        <button
+          type="button"
+          className="btn-primary"
+          onClick={() => navigate("/dolan")}
+        >
+          <span>Buat sesi game</span>
+          <span aria-hidden="true">→</span>
+        </button>
+
+        <div className="hero-grid-visual" aria-hidden="true">
+          <div className="tile-box tile-a">A</div>
+          <div className="tile-box tile-lavender" />
+          <div className="tile-box" />
+          <div className="tile-box tile-b">B</div>
+
+          <div className="tile-box" />
+          <div className="tile-box tile-star">★</div>
+          <div className="tile-box" />
+          <div className="tile-box tile-peach" />
+
+          <div className="tile-box tile-c">C</div>
+          <div className="tile-box" />
+          <div className="tile-box tile-d" />
+          <div className="tile-box tile-d">D</div>
+        </div>
+      </section>
+
+      {/* Statistik 3 Kartu */}
+      <section className="stats-grid" aria-label="Ringkasan soal">
+        <div className="stat-card">
+          <div
+            className="icon-badge"
+            style={{ background: "#fef3c7", color: "#d97706" }}
+          >
+            ≡
+          </div>
+          <div style={{ flex: 1 }}>
+            <p className="stat-title">Total soal</p>
+            <p className="stat-desc">Bab 3 · Barisan dan deret</p>
+            <div className="progress-track">
+              <div
+                className="progress-fill"
+                style={{ width: "80%", background: "#f59e0b" }}
+              />
+            </div>
+            <span className="stat-meta" style={{ color: "#d97706" }}>
+              24 soal
+            </span>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div
+            className="icon-badge"
+            style={{ background: "#d1fae5", color: "#059669" }}
+          >
+            ✓
+          </div>
+          <div style={{ flex: 1 }}>
+            <p className="stat-title">Sudah direview</p>
+            <p className="stat-desc">Siap dipakai di game</p>
+            <div className="progress-track">
+              <div
+                className="progress-fill"
+                style={{ width: "75%", background: "#10b981" }}
+              />
+            </div>
+            <span className="stat-meta" style={{ color: "#059669" }}>
+              18 dari 24
+            </span>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div
+            className="icon-badge"
+            style={{ background: "#e0e7ff", color: "#4f46e5" }}
+          >
+            ☆
+          </div>
+          <div style={{ flex: 1 }}>
+            <p className="stat-title">Soal HOTS</p>
+            <p className="stat-desc">Level C4–C6</p>
+            <div className="progress-track">
+              <div
+                className="progress-fill"
+                style={{ width: "25%", background: "#2563eb" }}
+              />
+            </div>
+            <span className="stat-meta" style={{ color: "#2563eb" }}>
+              25%
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Mode Game */}
+      <section className="card mode-card">
+        <div
+          className="icon-badge"
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: 16,
+            background: "#fed7aa",
+            color: "#1e293b",
+            fontSize: 20,
+          }}
+        >
+          SC
+        </div>
+        <div>
+          <h2 className="mode-title">Speed Clash</h2>
+          <p className="mode-desc">
+            Adu cepat menjawab benar. Cocok untuk pemanasan.
+          </p>
+          <button
+            type="button"
+            className="btn-teal"
+            onClick={() => navigate("/dolan?mode=speed-clash")}
+          >
+            Pakai
+          </button>
+        </div>
+      </section>
+
+      <section className="card mode-card">
+        <div
+          className="icon-badge"
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: 16,
+            background: "#c7d2fe",
+            color: "#1e293b",
+            fontSize: 20,
+          }}
+        >
+          TG
+        </div>
+        <div>
+          <h2 className="mode-title">Territory Grid</h2>
+          <p className="mode-desc">
+            Tim merebut petak. Petak sulit bernilai lebih tinggi.
+          </p>
+          <button
+            type="button"
+            className="btn-teal"
+            onClick={() => navigate("/dolan?mode=territory-grid")}
+          >
+            Pakai
+          </button>
+        </div>
+      </section>
+
+      {/* Soal Terbaru */}
+      <section className="card">
+        <div className="section-header">
+          <h2 className="section-title">Soal terbaru · Bab 3</h2>
+          <Link to="/bank-soal" className="link-action">
+            + Tambah soal
+          </Link>
+        </div>
+
+        {latestQuestions.map((q) => (
+          <div key={q.id} className="question-row">
+            <div className="question-left">
+              <div
+                className="icon-badge"
+                style={{ background: q.badgeBg, color: q.badgeColor }}
+              >
+                {q.code}
+              </div>
+              <div>
+                <p className="question-title">{q.title}</p>
+                <span className="question-type">{q.type}</span>
+              </div>
+            </div>
+
+            <div className="question-right">
+              <span className="question-time">{q.duration}</span>
+              <button
+                type="button"
+                className="btn-outline-sm"
+                onClick={() => navigate(`/bank-soal?edit=${q.id}`)}
+              >
+                Edit
+              </button>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      {/* Impor Terakhir */}
+      <section className="card">
+        <h2 className="section-title">Impor terakhir</h2>
+
+        <div className="import-bar">
+          <div
+            className="icon-badge"
+            style={{ background: "#e0e7ff", color: "#4f46e5", fontSize: 12 }}
+          >
+            CSV
+          </div>
+
+          <div style={{ flex: 1 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                fontSize: 12.5,
+                fontWeight: 600,
+                marginBottom: 6,
+              }}
+            >
+              <span>bank_soal_bab3_barisan_deret.csv</span>
+              <span style={{ color: "#2563eb", fontWeight: 700 }}>
+                {importCanceled ? "Dibatalkan" : "65% · 13 dari 20 soal"}
+              </span>
+            </div>
+            <div className="progress-track">
+              <div
+                className="progress-fill"
+                style={{
+                  width: importCanceled ? "0%" : "65%",
+                  background: "#2563eb",
+                }}
+              />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="btn-danger-sm"
+            onClick={() => setImportCanceled((prev) => !prev)}
+          >
+            {importCanceled ? "Ulangi" : "Batal"}
+          </button>
+        </div>
+      </section>
+    </DashboardLayout>
+  );
 }
