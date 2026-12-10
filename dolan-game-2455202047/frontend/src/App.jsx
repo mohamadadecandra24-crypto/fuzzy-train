@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { HashRouter, Route, Routes } from "react-router-dom";
 import Home from "./pages/Home";
 import BankSoal from "./pages/BankSoal";
 import DolanGame from "./pages/Dolan";
@@ -8,7 +8,7 @@ import "./App.css";
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <HashRouter>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/bank-soal" element={<BankSoal />} />
@@ -17,6 +17,6 @@ export default function App() {
         <Route path="/dolan" element={<DolanGame />} />
         <Route path="/sesi/baru" element={<FormSesi />} />
       </Routes>
-    </BrowserRouter>
+    </HashRouter>
   );
 }
