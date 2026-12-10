@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import DashboardLayout from "../components/DashboardLayout";
 
 const defaultQuizzes = [
@@ -12,6 +12,7 @@ const defaultQuizzes = [
 
 export default function FormSoal() {
   const navigate = useNavigate();
+  const { id } = useParams();
 
   const quizzes = useMemo(() => {
     try {
@@ -29,7 +30,26 @@ export default function FormSoal() {
     [quizzes]
   );
 
-  const [mapel, setMapel] = useState(mapelList[0] || "Matematika");
+  const editingQuestion = useMemo(() => {
+    if (!id) return null;
+    try {
+      const saved = localStorage.getItem("dolan_questions_v1");
+      const questions = saved ? JSON.parse(saved) : [];
+      return Array.isArray(questions)
+        ? questions.find((item) => String(item.id) === String(id)) || null
+        : null;
+    } catch {
+      return null;
+    }
+  }, [id]);
+
+  const editingQuiz = editingQuestion
+    ? quizzes.find((quiz) => quiz.id === editingQuestion.quizId)
+    : null;
+
+  const [mapel, setMapel] = useState(
+    editingQuiz?.subject || mapelList[0] || "Matematika"
+  );
 
   const babOptions = useMemo(
     () => quizzes.filter((q) => q.subject === mapel),
@@ -37,21 +57,27 @@ export default function FormSoal() {
   );
 
   const [selectedQuizId, setSelectedQuizId] = useState(
-    () => babOptions[0]?.id || ""
+    () => editingQuestion?.quizId || babOptions[0]?.id || ""
   );
 
   const activeQuizId = babOptions.some((q) => q.id === selectedQuizId)
     ? selectedQuizId
     : babOptions[0]?.id || "";
 
-  const [tipe, setTipe] = useState("Pilihan ganda");
-  const [bloom, setBloom] = useState("C3 · Menerapkan");
+  const [tipe, setTipe] = useState(editingQuestion?.type || "Pilihan ganda");
+  const [bloom, setBloom] = useState(
+    editingQuestion?.bloom ? `${editingQuestion.bloom} · Menerapkan` : "C3 · Menerapkan"
+  );
   const [kesulitan, setKesulitan] = useState("Sedang");
-  const [durasi, setDurasi] = useState(30);
-  const [teks, setTeks] = useState("Jumlah 10 suku pertama deret 2 + 4 + 6 + ... adalah?");
-  const [kunci, setKunci] = useState("B");
-  const [opsi, setOpsi] = useState({ A: "100", B: "110", C: "120", D: "90" });
-  const [pembahasan, setPembahasan] = useState("S10 = 10/2 x (2 x 2 + 9 x 2) = 5 x 22 = 110");
+  const [durasi, setDurasi] = useState(
+    editingQuestion ? Number.parseInt(editingQuestion.duration, 10) || 30 : 30
+  );
+  const [teks, setTeks] = useState(
+    editingQuestion?.text || "Jumlah 10 suku pertama deret 2 + 4 + 6 + ... adalah?"
+  );
+  const [kunci, setKunci] = useState(editingQuestion?.answerKey || "B");
+  const [opsi, setOpsi] = useState(editingQuestion?.options || { A: "100", B: "110", C: "120", D: "90" });
+  const [pembahasan, setPembahasan] = useState(editingQuestion?.discussion || "S10 = 10/2 x (2 x 2 + 9 x 2) = 5 x 22 = 110");
 
   function handleMapelChange(nextMapel) {
     setMapel(nextMapel);
@@ -62,18 +88,65 @@ export default function FormSoal() {
   function handleSubmit(e) {
     e.preventDefault();
     const bloomCode = bloom.split("·")[0].trim();
+    const bloomStyles = {
+      C1: ["#fef3c7", "#b45309"],
+      C2: ["#fef3c7", "#d97706"],
+      C3: ["#d1fae5", "#059669"],
+      C4: ["#e0e7ff", "#4f46e5"],
+      C5: ["#ede9fe", "#7c3aed"],
+      C6: ["#ede9fe", "#7c3aed"],
+    };
+    const [bloomBg, bloomColor] = bloomStyles[bloomCode] || bloomStyles.C2;
     try {
       const saved = localStorage.getItem("dolan_questions_v1");
       const current = saved ? JSON.parse(saved) : [];
-      const newQuestion = {
-        id: Date.now(),
-        quizId: activeQuizId,
-        text: teks,
-        bloom: bloomCode,
-        type: tipe,
-        duration: `${durasi} dtk`,
-      };
-      localStorage.setItem("dolan_questions_v1", JSON.stringify([...current, newQuestion]));
+      if (editingQuestion) {
+        const updated = current.map((item) =>
+          String(item.id) === String(editingQuestion.id)
+            ? {
+                ...item,
+                quizId: activeQuizId,
+                text: teks,
+                bloom: bloomCode,
+                bloomBg,
+                bloomColor,
+                type: tipe,
+                duration: `${durasi} dtk`,
+                answerKey: kunci,
+                options: opsi,
+                discussion: pembahasan,
+              }
+            : item
+        );
+        localStorage.setItem("dolan_questions_v1", JSON.stringify(updated));
+      } else {
+        const newQuestion = {
+          id: Date.now(),
+          quizId: activeQuizId,
+          text: teks,
+          bloom: bloomCode,
+          bloomBg,
+          bloomColor,
+          type: tipe,
+          duration: `${durasi} dtk`,
+          answerKey: kunci,
+          options: opsi,
+          discussion: pembahasan,
+        };
+        localStorage.setItem("dolan_questions_v1", JSON.stringify([...current, newQuestion]));
+        try {
+          const savedQuizzes = localStorage.getItem("dolan_quizzes_v1");
+          if (savedQuizzes) {
+            const quizzesStored = JSON.parse(savedQuizzes);
+            const updatedQuizzes = quizzesStored.map((quiz) =>
+              quiz.id === activeQuizId ? { ...quiz, count: (quiz.count || 0) + 1 } : quiz
+            );
+            localStorage.setItem("dolan_quizzes_v1", JSON.stringify(updatedQuizzes));
+          }
+        } catch {
+          // Simpan soal tetap berhasil meskipun pembaruan jumlah kuis gagal.
+        }
+      }
     } catch {
       // ignore storage errors
     }
@@ -88,7 +161,7 @@ export default function FormSoal() {
         </Link>
 
         <div className="page-top-bar" style={{ marginBottom: 20 }}>
-          <h1 className="page-main-title">Tambah soal</h1>
+          <h1 className="page-main-title">{editingQuestion ? "Edit soal" : "Tambah soal"}</h1>
           <span className="btn-secondary-light" style={{ opacity: 0.7 }}>
             Generator AI · semester depan
           </span>
@@ -194,7 +267,7 @@ export default function FormSoal() {
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
             <Link to="/bank-soal" className="btn-secondary-light">Batal</Link>
             <button type="submit" style={{ background: "#4f46e5", color: "#fff", border: "none", borderRadius: 10, padding: "10px 18px", fontWeight: 700, cursor: "pointer" }}>
-              Simpan soal
+              {editingQuestion ? "Simpan perubahan" : "Simpan soal"}
             </button>
           </div>
         </form>

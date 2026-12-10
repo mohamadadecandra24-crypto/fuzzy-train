@@ -148,6 +148,8 @@ export default function BankSoal() {
   const [newQuizSubject, setNewQuizSubject] = useState("Matematika");
   const [newQuizGrade, setNewQuizGrade] = useState("XI");
   const [newQuizDesc, setNewQuizDesc] = useState("");
+  const [editingQuizId, setEditingQuizId] = useState(null);
+  const [editingQuiz, setEditingQuiz] = useState(null);
 
   const saveQuizzes = (next) => {
     setQuizzes(next);
@@ -212,26 +214,33 @@ export default function BankSoal() {
     setShowNewQuizForm(false);
   };
 
-  const handleAddQuickQuestion = () => {
-    if (!activeQuiz) return;
-    const nextNo = activeQuestions.length + 1;
-    const added = {
-      id: Date.now(),
-      quizId: activeQuiz.id,
-      no: nextNo,
-      text: `Soal latihan baru #${nextNo} pada ${activeQuiz.title}`,
-      bloom: "C2",
-      bloomBg: "#fef3c7",
-      bloomColor: "#d97706",
-      type: "Pilihan ganda",
-      duration: "25 dtk",
-    };
-    setQuestions((prev) => [...prev, added]);
-    setQuizzes((prev) =>
-      prev.map((q) =>
-        q.id === activeQuiz.id ? { ...q, count: q.count + 1 } : q
-      )
+  const startEditQuiz = (quiz) => {
+    setEditingQuizId(quiz.id);
+    setEditingQuiz({
+      title: quiz.title,
+      subject: quiz.subject,
+      grade: quiz.grade,
+      status: quiz.status,
+    });
+  };
+
+  const saveEditedQuiz = (e) => {
+    e.preventDefault();
+    if (!editingQuiz?.title.trim()) return;
+    const updated = quizzes.map((quiz) =>
+      quiz.id === editingQuizId
+        ? {
+            ...quiz,
+            title: editingQuiz.title.trim(),
+            subject: editingQuiz.subject,
+            grade: editingQuiz.grade,
+            status: editingQuiz.status,
+          }
+        : quiz
     );
+    saveQuizzes(updated);
+    setEditingQuizId(null);
+    setEditingQuiz(null);
   };
 
   return (
@@ -357,6 +366,60 @@ export default function BankSoal() {
       <div className="quiz-grid">
         {filteredQuizzes.map((quiz) => {
           const isSelected = quiz.id === activeQuiz?.id;
+          if (editingQuizId === quiz.id) {
+            return (
+              <form
+                key={quiz.id}
+                className="quiz-card selected"
+                onSubmit={saveEditedQuiz}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h2 className="quiz-title" style={{ marginBottom: 12 }}>Edit kuis</h2>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  <input
+                    type="text"
+                    required
+                    value={editingQuiz?.title || ""}
+                    onChange={(e) => setEditingQuiz((prev) => ({ ...prev, title: e.target.value }))}
+                    aria-label="Nama kuis"
+                    style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border-light)" }}
+                  />
+                  <select
+                    value={editingQuiz?.subject || "Matematika"}
+                    onChange={(e) => setEditingQuiz((prev) => ({ ...prev, subject: e.target.value }))}
+                    style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border-light)" }}
+                  >
+                    <option>Matematika</option>
+                    <option>Biologi</option>
+                    <option>Sejarah</option>
+                  </select>
+                  <select
+                    value={editingQuiz?.grade || "Kelas X"}
+                    onChange={(e) => setEditingQuiz((prev) => ({ ...prev, grade: e.target.value }))}
+                    style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border-light)" }}
+                  >
+                    <option>Kelas X</option>
+                    <option>Kelas XI</option>
+                    <option>Kelas XII</option>
+                  </select>
+                  <select
+                    value={editingQuiz?.status || "Draf"}
+                    onChange={(e) => setEditingQuiz((prev) => ({ ...prev, status: e.target.value }))}
+                    style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border-light)" }}
+                  >
+                    <option>Draf</option>
+                    <option>Siap</option>
+                  </select>
+                  <div className="header-actions" style={{ justifyContent: "flex-end" }}>
+                    <button type="button" className="btn-secondary-light" onClick={() => { setEditingQuizId(null); setEditingQuiz(null); }}>
+                      Batal
+                    </button>
+                    <button type="submit" className="btn-primary">Simpan</button>
+                  </div>
+                </div>
+              </form>
+            );
+          }
           return (
             <div
               key={quiz.id}
@@ -428,6 +491,7 @@ export default function BankSoal() {
                   onClick={(e) => {
                     e.stopPropagation();
                     setSelectedQuizId(quiz.id);
+                    startEditQuiz(quiz);
                   }}
                 >
                   Edit
@@ -533,7 +597,7 @@ export default function BankSoal() {
                         <button
                           type="button"
                           className="inline-link-btn"
-                          onClick={handleAddQuickQuestion}
+                          onClick={() => navigate(`/soal/${item.id}/edit`)}
                         >
                           Edit
                         </button>
