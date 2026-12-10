@@ -1,7 +1,13 @@
 import mysql from "mysql2/promise";
 
 const connectionUrl = process.env.MYSQL_PUBLIC_URL || process.env.DATABASE_URL;
-const ssl = process.env.DB_SSL === "true"
+const connectionHost = connectionUrl
+  ? new URL(connectionUrl).hostname
+  : process.env.DB_HOST;
+const requiresTls = Boolean(
+  connectionHost && connectionHost.toLowerCase().endsWith(".tidbcloud.com")
+);
+const ssl = process.env.DB_SSL === "true" || requiresTls
   ? {
       minVersion: "TLSv1.2",
       rejectUnauthorized: true,
