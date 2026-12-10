@@ -204,24 +204,6 @@ export default function BankSoal() {
     setShowNewQuizForm(false);
   };
 
-  const handleAddQuickQuiz = () => {
-    const newId = `custom-${Date.now()}`;
-    const created = {
-      id: newId,
-      code: "KUI",
-      badgeBg: "#dbeafe",
-      badgeColor: "#1d4ed8",
-      title: `Kuis baru #${quizzes.length + 1}`,
-      subject: selectedSubject === "Semua" ? "Matematika" : selectedSubject,
-      grade: "Kelas XI",
-      count: 0,
-      status: "Draf",
-      bloom: { low: 40, mid: 40, hots: 20 },
-    };
-    setQuizzes((prev) => [created, ...prev]);
-    setSelectedQuizId(newId);
-  };
-
   const handleAddQuickQuestion = () => {
     if (!activeQuiz) return;
     const nextNo = activeQuestions.length + 1;
