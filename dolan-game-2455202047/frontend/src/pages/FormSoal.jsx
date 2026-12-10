@@ -1,11 +1,49 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import DashboardLayout from "../components/DashboardLayout";
 
+const defaultQuizzes = [
+  { id: "b3", title: "Bab 3 · Barisan dan deret", subject: "Matematika", grade: "Kelas XI" },
+  { id: "b2", title: "Bab 2 · Fungsi", subject: "Matematika", grade: "Kelas X" },
+  { id: "b1", title: "Bab 1 · Eksponen dan logaritma", subject: "Matematika", grade: "Kelas X" },
+  { id: "bio", title: "Sistem gerak manusia", subject: "Biologi", grade: "Kelas XI" },
+  { id: "sej", title: "Pergerakan nasional", subject: "Sejarah", grade: "Kelas XI" },
+];
+
 export default function FormSoal() {
   const navigate = useNavigate();
-  const [mapel, setMapel] = useState("Matematika");
-  const [bab, setBab] = useState("Bab 3 · Barisan dan deret");
+
+  const quizzes = useMemo(() => {
+    try {
+      const saved = localStorage.getItem("dolan_quizzes_v1");
+      if (!saved) return defaultQuizzes;
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : defaultQuizzes;
+    } catch {
+      return defaultQuizzes;
+    }
+  }, []);
+
+  const mapelList = useMemo(
+    () => Array.from(new Set(quizzes.map((q) => q.subject))),
+    [quizzes]
+  );
+
+  const [mapel, setMapel] = useState(mapelList[0] || "Matematika");
+
+  const babOptions = useMemo(
+    () => quizzes.filter((q) => q.subject === mapel),
+    [quizzes, mapel]
+  );
+
+  const [selectedQuizId, setSelectedQuizId] = useState(
+    () => babOptions[0]?.id || ""
+  );
+
+  const activeQuizId = babOptions.some((q) => q.id === selectedQuizId)
+    ? selectedQuizId
+    : babOptions[0]?.id || "";
+
   const [tipe, setTipe] = useState("Pilihan ganda");
   const [bloom, setBloom] = useState("C3 · Menerapkan");
   const [kesulitan, setKesulitan] = useState("Sedang");
@@ -15,21 +53,21 @@ export default function FormSoal() {
   const [opsi, setOpsi] = useState({ A: "100", B: "110", C: "120", D: "90" });
   const [pembahasan, setPembahasan] = useState("S10 = 10/2 x (2 x 2 + 9 x 2) = 5 x 22 = 110");
 
+  function handleMapelChange(nextMapel) {
+    setMapel(nextMapel);
+    const firstMatch = quizzes.find((q) => q.subject === nextMapel);
+    setSelectedQuizId(firstMatch ? firstMatch.id : "");
+  }
+
   function handleSubmit(e) {
     e.preventDefault();
     const bloomCode = bloom.split("·")[0].trim();
-    const quizIdMap = {
-      "Bab 3 · Barisan dan deret": "b3",
-      "Bab 2 · Fungsi": "b2",
-      "Bab 1 · Eksponen dan logaritma": "b1",
-    };
-    const targetQuizId = quizIdMap[bab] || "b3";
     try {
       const saved = localStorage.getItem("dolan_questions_v1");
       const current = saved ? JSON.parse(saved) : [];
       const newQuestion = {
         id: Date.now(),
-        quizId: targetQuizId,
+        quizId: activeQuizId,
         text: teks,
         bloom: bloomCode,
         type: tipe,
@@ -62,18 +100,28 @@ export default function FormSoal() {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
               <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13 }}>
                 <span>Mapel</span>
-                <select value={mapel} onChange={(e) => setMapel(e.target.value)} style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border-light)" }}>
-                  <option>Matematika</option>
-                  <option>Biologi</option>
-                  <option>Sejarah</option>
+                <select
+                  value={mapel}
+                  onChange={(e) => handleMapelChange(e.target.value)}
+                  style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border-light)" }}
+                >
+                  {mapelList.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
                 </select>
               </label>
               <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13 }}>
                 <span>Bab</span>
-                <select value={bab} onChange={(e) => setBab(e.target.value)} style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border-light)" }}>
-                  <option>Bab 3 · Barisan dan deret</option>
-                  <option>Bab 2 · Fungsi</option>
-                  <option>Bab 1 · Eksponen dan logaritma</option>
+                <select
+                  value={activeQuizId}
+                  onChange={(e) => setSelectedQuizId(e.target.value)}
+                  style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border-light)" }}
+                >
+                  {babOptions.map((q) => (
+                    <option key={q.id} value={q.id}>
+                      {q.title} ({q.grade})
+                    </option>
+                  ))}
                 </select>
               </label>
               <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13 }}>
