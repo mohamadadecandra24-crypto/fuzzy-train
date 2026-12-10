@@ -43,6 +43,12 @@ Endpoint bertanda 🔒 memerlukan header:
 Authorization: Bearer <token>
 ```
 
+## Smartboard di browser
+
+Buka `/#/smartboard` pada URL frontend untuk masuk atau membuat akun guru pertama. Setelah login, halaman smartboard memuat sesi dan kelas akun melalui API MySQL. Tombol **Buka di layar** membuka Arena Smartboard untuk sesi tersebut; game yang dapat dimainkan saat ini adalah Rebut Sawah/Territory Grid.
+
+Sesi perlu dibuat pada backend melalui `POST /api/sesi` agar tampil di daftar smartboard. Data sesi demo atau yang hanya tersimpan di `localStorage` pada halaman guru tidak otomatis muncul pada daftar API.
+
 ## Endpoint guru
 
 | Method | URL | Akses | Keterangan |

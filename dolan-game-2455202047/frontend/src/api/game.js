@@ -125,3 +125,29 @@ export function kirimJawabanSiswa(payload) {
 export function ambilRiwayatPeserta(pesertaId) {
   return request(`/game/peserta/${pesertaId}/riwayat`);
 }
+
+export function masukGuru(payload) {
+  return request("/auth/login", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function setupGuru(payload) {
+  return request("/auth/setup", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function ambilSesiGuru(token) {
+  return request("/sesi", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export function ambilKelasGuru(token) {
+  return request("/kelas", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}

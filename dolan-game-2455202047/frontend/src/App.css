@@ -370,6 +370,368 @@
 }
 
 /* Mode 2: Arena Smartboard */
+
+.smartboard-shell {
+  min-height: 100vh;
+  padding: 28px clamp(18px, 4vw, 56px);
+  color: #f8fafc;
+  background: #0e102c;
+}
+
+.smartboard-header,
+.smartboard-brand,
+.smartboard-user {
+  display: flex;
+  align-items: center;
+}
+
+.smartboard-header {
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.smartboard-brand {
+  gap: 12px;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.smartboard-brand-mark {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 10px;
+  color: #fff;
+  background: #5145e5;
+}
+
+.smartboard-room-label,
+.smartboard-user {
+  color: #c7d2fe;
+  font-size: 13px;
+}
+
+.smartboard-user {
+  gap: 14px;
+}
+
+.smartboard-page-title,
+.smartboard-welcome h1 {
+  margin: 34px 0 8px;
+  font-size: clamp(26px, 3vw, 36px);
+}
+
+.smartboard-login-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.9fr);
+  gap: 20px;
+  margin-top: 26px;
+}
+
+.smartboard-login-info,
+.smartboard-auth-card,
+.smartboard-side-card,
+.smartboard-session-card,
+.smartboard-empty {
+  border: 1px solid #303765;
+  border-radius: 18px;
+  background: #1c224c;
+}
+
+.smartboard-login-info {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 390px;
+  padding: clamp(24px, 4vw, 44px);
+}
+
+.smartboard-qr-placeholder {
+  display: grid;
+  flex: 0 0 150px;
+  width: 150px;
+  height: 150px;
+  place-items: center;
+  border-radius: 14px;
+  color: #171a3d;
+  background: #fff;
+  font-size: 100px;
+  line-height: 1;
+}
+
+.smartboard-eyebrow {
+  color: #fdba74;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.smartboard-login-info h2 {
+  margin: 10px 0;
+  font-size: 23px;
+}
+
+.smartboard-login-info p,
+.smartboard-welcome p,
+.smartboard-side-card p {
+  color: #cbd5e1;
+  line-height: 1.6;
+}
+
+.smartboard-login-hint {
+  margin-top: 24px;
+  font-size: 12px;
+}
+
+.smartboard-auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+}
+
+.smartboard-auth-card h2 {
+  margin: 0 0 4px;
+  font-size: 19px;
+}
+
+.smartboard-auth-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.smartboard-auth-card input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #3c477d;
+  border-radius: 10px;
+  color: #f8fafc;
+  background: #11142f;
+}
+
+.smartboard-primary-button,
+.smartboard-outline-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.smartboard-primary-button {
+  background: #f97316;
+}
+
+.smartboard-primary-button:hover {
+  background: #ea580c;
+}
+
+.smartboard-primary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.smartboard-outline-button {
+  border-color: #3c477d;
+  background: transparent;
+}
+
+.smartboard-text-button {
+  border: 0;
+  color: #c7d2fe;
+  background: transparent;
+  cursor: pointer;
+}
+
+.smartboard-error {
+  margin: 0;
+  color: #fecaca;
+  font-size: 13px;
+}
+
+.smartboard-welcome {
+  margin: 26px 0;
+}
+
+.smartboard-welcome h1 {
+  margin: 0;
+}
+
+.smartboard-dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 0.8fr);
+  gap: 20px;
+}
+
+.smartboard-section-heading {
+  margin: 0 0 12px;
+  color: #c7d2fe;
+  font-size: 13px;
+}
+
+.smartboard-session-list,
+.smartboard-side-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.smartboard-session-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+}
+
+.smartboard-game-icon {
+  display: grid;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 12px;
+  color: #37210a;
+  background: #fdba74;
+  font-weight: 900;
+}
+
+.smartboard-session-detail {
+  flex: 1;
+  min-width: 0;
+}
+
+.smartboard-session-title {
+  margin-bottom: 5px;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.smartboard-session-meta,
+.smartboard-footer-note {
+  color: #cbd5e1;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.smartboard-status {
+  display: inline-block;
+  margin-top: 7px;
+  color: #fdba74;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.smartboard-status.is-live {
+  color: #6ee7b7;
+}
+
+.smartboard-open-button {
+  min-width: 124px;
+}
+
+.smartboard-side-card {
+  padding: 18px;
+}
+
+.smartboard-side-card h2 {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.smartboard-class-row,
+.smartboard-history-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #303765;
+  font-size: 12px;
+}
+
+.smartboard-class-row span,
+.smartboard-history-row span:last-child {
+  color: #c7d2fe;
+  text-align: right;
+}
+
+.smartboard-history-row {
+  color: #e2e8f0;
+}
+
+.smartboard-empty {
+  padding: 24px;
+  color: #cbd5e1;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.smartboard-footer-note {
+  margin-top: 22px;
+}
+
+.smartboard-live-screen {
+  padding-top: 16px;
+}
+
+.smartboard-live-screen .arena-topbar,
+.smartboard-live-screen .guru-stack .card {
+  border: 1px solid #303765;
+  color: #f8fafc;
+  background: #1c224c;
+}
+
+.smartboard-live-screen .arena-topbar .pin-highlight,
+.smartboard-live-screen .guru-stack .card-title,
+.smartboard-live-screen .guru-stack p {
+  color: #f8fafc;
+}
+
+.smartboard-live-screen .guru-stack .arena-opsi-btn,
+.smartboard-live-screen .guru-stack .klasemen-row {
+  color: #f8fafc;
+  background: #252d5e !important;
+}
+
+@media (max-width: 760px) {
+  .smartboard-login-grid,
+  .smartboard-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .smartboard-login-info {
+    min-height: 0;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .smartboard-session-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .smartboard-open-button {
+    width: 100%;
+  }
+
+  .smartboard-user {
+    align-items: flex-end;
+    flex-direction: column;
+  }
+}
 .arena-topbar {
   display: flex;
   align-items: center;

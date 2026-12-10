@@ -33,6 +33,7 @@ const navItems = [
   { label: "Beranda", to: "/", icon: "⌂" },
   { label: "Bank soal", to: "/bank-soal", icon: "☰" },
   { label: "Sesi game", to: "/dolan", icon: "◈" },
+  { label: "Smartboard", to: "/smartboard", icon: "▣" },
   { label: "Kelas & siswa", to: "/kelas", icon: "◎" },
   { label: "Laporan", to: "/laporan", icon: "▮" },
   { label: "Pengaturan", to: "/pengaturan", icon: "⚙" },
