@@ -733,6 +733,267 @@ a {
   padding: 24px !important;
 }
 
+.report-page {
+  min-width: 0;
+}
+
+.report-header {
+  margin-bottom: 2px;
+}
+
+.report-filter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 180px));
+  gap: 12px;
+  padding: 14px 18px;
+}
+
+.report-filter label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.report-filter select {
+  height: 38px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-light);
+  border-radius: 9px;
+  background: #ffffff;
+  color: var(--text-main);
+  font: inherit;
+}
+
+.report-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.report-kpi {
+  display: flex;
+  flex-direction: column;
+  min-height: 116px;
+  justify-content: center;
+  gap: 3px;
+}
+
+.report-kpi strong {
+  font-size: 24px;
+  line-height: 1;
+  color: #111827;
+}
+
+.report-kpi span {
+  font-size: 12px;
+  color: var(--text-main);
+  font-weight: 700;
+}
+
+.report-kpi small {
+  color: #16a34a;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.report-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.75fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.report-chart-card,
+.report-attention-card,
+.difficult-section {
+  min-height: 280px;
+}
+
+.bloom-chart {
+  height: 210px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 18px;
+  padding: 12px 24px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.bloom-bar-column {
+  height: 100%;
+  flex: 1;
+  max-width: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.bloom-bar-value {
+  color: #1e293b;
+  font-size: 11px;
+}
+
+.bloom-bar-track {
+  height: 145px;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 8px 8px 0 0;
+  background: #f8fafc;
+  overflow: hidden;
+}
+
+.bloom-bar {
+  width: 100%;
+  border-radius: 8px 8px 0 0;
+  transition: height 0.2s ease;
+}
+
+.report-chart-note {
+  color: var(--text-muted);
+  font-size: 11px;
+  margin: 12px 0 0;
+  line-height: 1.5;
+}
+
+.attention-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.attention-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.attention-row:last-child {
+  border-bottom: none;
+}
+
+.attention-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.attention-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.attention-info strong {
+  font-size: 12px;
+}
+
+.attention-info span {
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.attention-row b {
+  color: #b45309;
+  font-size: 12px;
+}
+
+.difficult-section {
+  min-height: auto;
+}
+
+.difficult-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 760px;
+}
+
+.difficult-table th,
+.difficult-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border-light);
+  text-align: left;
+  font-size: 12px;
+}
+
+.difficult-table th {
+  color: var(--text-muted);
+  background: #f8fafc;
+  font-size: 11px;
+}
+
+.report-bloom {
+  background: #e0e7ff;
+  color: #4f46e5;
+}
+
+@media (max-width: 1024px) {
+  .report-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .report-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .report-filter {
+    grid-template-columns: 1fr;
+  }
+
+  .report-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .report-header {
+    flex-direction: column;
+  }
+
+  .report-header .header-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media print {
+  .dolan-shell {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+
+  .sidebar,
+  .report-header .header-actions {
+    display: none;
+  }
+
+  .main-column {
+    width: 100%;
+  }
+
+  .card {
+    break-inside: avoid;
+  }
+}
+
 .questions-table {
   width: 100%;
   border-collapse: collapse;
