@@ -17,6 +17,28 @@ export default function FormSoal() {
 
   function handleSubmit(e) {
     e.preventDefault();
+    const bloomCode = bloom.split("·")[0].trim();
+    const quizIdMap = {
+      "Bab 3 · Barisan dan deret": "b3",
+      "Bab 2 · Fungsi": "b2",
+      "Bab 1 · Eksponen dan logaritma": "b1",
+    };
+    const targetQuizId = quizIdMap[bab] || "b3";
+    try {
+      const saved = localStorage.getItem("dolan_questions_v1");
+      const current = saved ? JSON.parse(saved) : [];
+      const newQuestion = {
+        id: Date.now(),
+        quizId: targetQuizId,
+        text: teks,
+        bloom: bloomCode,
+        type: tipe,
+        duration: `${durasi} dtk`,
+      };
+      localStorage.setItem("dolan_questions_v1", JSON.stringify([...current, newQuestion]));
+    } catch {
+      // ignore storage errors
+    }
     navigate("/bank-soal");
   }
 

@@ -116,11 +116,40 @@ const subjects = ["Semua", "Matematika", "Biologi", "Sejarah"];
 
 export default function BankSoal() {
   const navigate = useNavigate();
-  const [quizzes, setQuizzes] = useState(initialQuizzes);
-  const [questions, setQuestions] = useState(initialQuestions);
+  const [quizzes, setQuizzes] = useState(() => {
+    try {
+      const saved = localStorage.getItem("dolan_quizzes_v1");
+      return saved ? JSON.parse(saved) : initialQuizzes;
+    } catch {
+      return initialQuizzes;
+    }
+  });
+  const [questions, setQuestions] = useState(() => {
+    try {
+      const saved = localStorage.getItem("dolan_questions_v1");
+      return saved ? JSON.parse(saved) : initialQuestions;
+    } catch {
+      return initialQuestions;
+    }
+  });
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("Semua");
   const [selectedQuizId, setSelectedQuizId] = useState("b3");
+  const [showNewQuizForm, setShowNewQuizForm] = useState(false);
+  const [newQuizTitle, setNewQuizTitle] = useState("");
+  const [newQuizSubject, setNewQuizSubject] = useState("Matematika");
+  const [newQuizGrade, setNewQuizGrade] = useState("XI");
+  const [newQuizDesc, setNewQuizDesc] = useState("");
+
+  const saveQuizzes = (next) => {
+    setQuizzes(next);
+    localStorage.setItem("dolan_quizzes_v1", JSON.stringify(next));
+  };
+
+  const saveQuestions = (next) => {
+    setQuestions(next);
+    localStorage.setItem("dolan_questions_v1", JSON.stringify(next));
+  };
 
   const filteredQuizzes = useMemo(() => {
     return quizzes.filter((q) => {
@@ -142,14 +171,37 @@ export default function BankSoal() {
   const handleDeleteQuiz = (e, id) => {
     e.stopPropagation();
     const next = quizzes.filter((q) => q.id !== id);
-    setQuizzes(next);
+    saveQuizzes(next);
     if (selectedQuizId === id && next[0]) {
       setSelectedQuizId(next[0].id);
     }
   };
 
   const handleDeleteQuestion = (id) => {
-    setQuestions((prev) => prev.filter((item) => item.id !== id));
+    saveQuestions(questions.filter((item) => item.id !== id));
+  };
+
+  const handleSaveNewQuiz = (e) => {
+    e.preventDefault();
+    if (!newQuizTitle.trim()) return;
+    const newId = `custom-${Date.now()}`;
+    const created = {
+      id: newId,
+      code: newQuizSubject.slice(0, 3).toUpperCase(),
+      badgeBg: "#dbeafe",
+      badgeColor: "#1d4ed8",
+      title: newQuizTitle.trim(),
+      subject: newQuizSubject,
+      grade: `Kelas ${newQuizGrade}`,
+      total: 0,
+      status: "Draf",
+      bloomBars: [0, 0, 0],
+    };
+    saveQuizzes([created, ...quizzes]);
+    setSelectedQuizId(newId);
+    setNewQuizTitle("");
+    setNewQuizDesc("");
+    setShowNewQuizForm(false);
   };
 
   const handleAddQuickQuiz = () => {
@@ -214,12 +266,81 @@ export default function BankSoal() {
           <button
             type="button"
             className="btn-primary"
-            onClick={handleAddQuickQuiz}
+            onClick={() => setShowNewQuizForm((v) => !v)}
           >
             + Kuis baru
           </button>
         </div>
       </div>
+
+      {showNewQuizForm && (
+        <form
+          onSubmit={handleSaveNewQuiz}
+          className="card"
+          style={{ border: "1.5px solid #93c5fd", marginBottom: 18 }}
+        >
+          <h2 className="section-title" style={{ marginBottom: 14 }}>Kuis baru</h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 14 }}>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13 }}>
+              <span>Nama kuis</span>
+              <input
+                type="text"
+                required
+                placeholder="Contoh: Bab 4 · Limit fungsi"
+                value={newQuizTitle}
+                onChange={(e) => setNewQuizTitle(e.target.value)}
+                style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border-light)" }}
+              />
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13 }}>
+              <span>Mapel</span>
+              <select
+                value={newQuizSubject}
+                onChange={(e) => setNewQuizSubject(e.target.value)}
+                style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border-light)" }}
+              >
+                <option>Matematika</option>
+                <option>Biologi</option>
+                <option>Sejarah</option>
+              </select>
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13 }}>
+              <span>Kelas sasaran</span>
+              <select
+                value={newQuizGrade}
+                onChange={(e) => setNewQuizGrade(e.target.value)}
+                style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border-light)" }}
+              >
+                <option>X</option>
+                <option>XI</option>
+                <option>XII</option>
+              </select>
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13 }}>
+              <span>Deskripsi singkat</span>
+              <input
+                type="text"
+                placeholder="Tujuan pembelajaran bab ini"
+                value={newQuizDesc}
+                onChange={(e) => setNewQuizDesc(e.target.value)}
+                style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border-light)" }}
+              />
+            </label>
+          </div>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 16 }}>
+            <button
+              type="button"
+              className="btn-secondary-light"
+              onClick={() => setShowNewQuizForm(false)}
+            >
+              Batal
+            </button>
+            <button type="submit" className="btn-primary">
+              Simpan kuis
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Pencarian & Filter Mapel */}
       <div className="filter-toolbar">
