@@ -101,11 +101,27 @@ export default function KelasSiswa() {
     setShowClassForm(false);
   };
 
-  const deleteClass = (classId) => {
-    const next = classes.filter((item) => item.id !== classId);
-    setClasses(next);
-    setStudents((items) => items.filter((item) => item.classId !== classId));
-    if (selectedClassId === classId) setSelectedClassId(next[0]?.id || "");
+  const acakTim = () => {
+    if (!activeClass) return;
+
+    setStudents((items) => {
+      const classStudents = items
+        .filter((item) => item.classId === activeClass.id)
+        .map((item) => ({ ...item }));
+      const otherStudents = items.filter((item) => item.classId !== activeClass.id);
+
+      for (let index = classStudents.length - 1; index > 0; index -= 1) {
+        const randomIndex = Math.floor(Math.random() * (index + 1));
+        [classStudents[index], classStudents[randomIndex]] = [classStudents[randomIndex], classStudents[index]];
+      }
+
+      const randomizedStudents = classStudents.map((item, index) => ({
+        ...item,
+        team: teams[index % teams.length],
+      }));
+
+      return [...otherStudents, ...randomizedStudents];
+    });
   };
 
   const openNewStudent = () => {
@@ -235,7 +251,7 @@ export default function KelasSiswa() {
               </div>
               <div className="header-actions">
                 <button type="button" className="btn-secondary-light" onClick={() => openEditClass(activeClass)}>Edit kelas</button>
-                <button type="button" className="btn-secondary-light" onClick={() => deleteClass(activeClass.id)}>Hapus kelas</button>
+                <button type="button" className="btn-secondary-light" onClick={acakTim}>Acak tim</button>
                 <button type="button" className="btn-secondary-light" disabled>Impor CSV</button>
                 <button type="button" className="btn-primary" onClick={openNewStudent}>+ Tambah siswa</button>
               </div>
