@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import DashboardLayout from "../components/DashboardLayout";
 
 const defaultSettings = {
@@ -7,6 +7,7 @@ const defaultSettings = {
     email: "guru@sekolah.sch.id",
     subject: "Matematika",
     school: "SMA [Nama Sekolah]",
+    photo: "",
   },
   smartboards: [
     { id: "ruang-xi-ipa-2", name: "Smartboard ruang XI IPA 2", detail: "Aktif sekarang · terhubung 07.31", connected: true },
@@ -30,15 +31,33 @@ function readSettings() {
   try {
     const saved = localStorage.getItem("dolan_settings_v1");
     if (!saved) return defaultSettings;
-    return { ...defaultSettings, ...JSON.parse(saved) };
+    const parsed = JSON.parse(saved);
+    return {
+      ...defaultSettings,
+      ...parsed,
+      profile: { ...defaultSettings.profile, ...parsed.profile },
+    };
   } catch {
     return defaultSettings;
   }
 }
 
+function getInitials(name) {
+  return String(name || "")
+    .split(/\s+/)
+    .map((part) => part.replace(/[^a-z0-9]/gi, ""))
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+}
+
 export default function Pengaturan() {
   const [settings, setSettings] = useState(readSettings);
   const [profileDraft, setProfileDraft] = useState(settings.profile);
+  const [profileMessage, setProfileMessage] = useState("");
+  const photoInputRef = useRef(null);
 
   useEffect(() => {
     localStorage.setItem("dolan_settings_v1", JSON.stringify(settings));
@@ -60,7 +79,41 @@ export default function Pengaturan() {
 
   const saveProfile = (event) => {
     event.preventDefault();
-    setSettings((current) => ({ ...current, profile: profileDraft }));
+    const updatedSettings = { ...settings, profile: profileDraft };
+    try {
+      localStorage.setItem("dolan_settings_v1", JSON.stringify(updatedSettings));
+      setSettings(updatedSettings);
+      setProfileMessage("Profil berhasil disimpan di browser ini.");
+      window.dispatchEvent(new CustomEvent("dolan-profile-updated", { detail: profileDraft }));
+    } catch {
+      setProfileMessage("Profil tidak dapat disimpan. Penyimpanan browser mungkin penuh.");
+    }
+  };
+
+  const selectProfilePhoto = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+      setProfileMessage("Pilih foto berformat JPG, PNG, WEBP, atau GIF.");
+      return;
+    }
+    if (file.size > 1024 * 1024) {
+      setProfileMessage("Ukuran foto maksimal 1 MB.");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        setProfileMessage("Foto tidak dapat dibaca. Coba pilih file lain.");
+        return;
+      }
+      setProfileDraft((draft) => ({ ...draft, photo: reader.result }));
+      setProfileMessage("Foto dipilih. Tekan Simpan profil untuk menyimpan perubahan.");
+    };
+    reader.onerror = () => setProfileMessage("Foto tidak dapat dibaca. Coba pilih file lain.");
+    reader.readAsDataURL(file);
   };
 
   const toggleSmartboard = (id) => {
@@ -122,11 +175,21 @@ export default function Pengaturan() {
         <form className="card settings-card" onSubmit={saveProfile}>
           <h2 className="section-title">Profil guru</h2>
           <div className="profile-row">
-            <div className="profile-avatar">RZ</div>
-            <button type="button" className="btn-secondary-light" onClick={() => document.getElementById("profile-photo").click()}>
+            <div className="profile-avatar">
+              {profileDraft.photo
+                ? <img src={profileDraft.photo} alt="Foto profil guru" />
+                : getInitials(profileDraft.name)}
+            </div>
+            <button type="button" className="btn-secondary-light" onClick={() => photoInputRef.current?.click()}>
               Ganti foto
             </button>
-            <input id="profile-photo" type="file" accept="image/*" hidden />
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={selectProfilePhoto}
+              hidden
+            />
           </div>
 
           <div className="settings-grid">
@@ -134,6 +197,7 @@ export default function Pengaturan() {
               <span>Nama lengkap</span>
               <input
                 type="text"
+                required
                 value={profileDraft.name}
                 onChange={(event) => setProfileDraft((draft) => ({ ...draft, name: event.target.value }))}
               />
@@ -142,6 +206,7 @@ export default function Pengaturan() {
               <span>Email</span>
               <input
                 type="email"
+                required
                 value={profileDraft.email}
                 onChange={(event) => setProfileDraft((draft) => ({ ...draft, email: event.target.value }))}
               />
@@ -170,6 +235,7 @@ export default function Pengaturan() {
           <div className="settings-save-row">
             <button type="submit" className="btn-primary">Simpan profil</button>
           </div>
+          {profileMessage && <p className="profile-save-message" role="status">{profileMessage}</p>}
         </form>
 
         <section className="card settings-card">

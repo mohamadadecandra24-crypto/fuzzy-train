@@ -140,6 +140,13 @@ a {
   font-size: 14px;
   display: grid;
   place-items: center;
+  overflow: hidden;
+}
+
+.teacher-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .teacher-name {
@@ -1358,6 +1365,19 @@ a {
   place-items: center;
   font-size: 22px;
   font-weight: 800;
+  overflow: hidden;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-save-message {
+  margin: 10px 0 0;
+  color: #15803d;
+  font-size: 13px;
 }
 
 .settings-grid {
