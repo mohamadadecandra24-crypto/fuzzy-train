@@ -207,7 +207,7 @@ export default function BankSoal() {
           <button
             type="button"
             className="btn-secondary-light"
-            onClick={handleAddQuickQuestion}
+            onClick={() => navigate("/soal/baru")}
           >
             + Tambah soal
           </button>
@@ -378,7 +378,7 @@ export default function BankSoal() {
                 type="button"
                 className="btn-primary"
                 style={{ padding: "9px 14px", borderRadius: 10, fontSize: 13 }}
-                onClick={handleAddQuickQuestion}
+                onClick={() => navigate("/soal/baru")}
               >
                 + Tambah soal ke kuis
               </button>
