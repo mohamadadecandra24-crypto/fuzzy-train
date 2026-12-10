@@ -10,10 +10,11 @@ Jika gagal, respons berbentuk `{ "data": null, "pesan": "..." }`. Endpoint lama 
 
 ## Menjalankan database
 
-1. Jalankan `sql/00_database.sql`, `sql/01_buat_tabel.sql`, dan `sql/02_data_awal.sql`.
+1. Jalankan `sql/00_database.sql`, `sql/01_buat_tabel.sql`, dan `sql/02_data_awal.sql`. Skrip pertama hanya membuat database; user database dibuat melalui pengaturan server/penyedia cloud, bukan kredensial bawaan di SQL.
 2. Jalankan `sql/03_api_web.sql` untuk menambahkan tabel API guru, kelas, siswa, kuis, latihan, dan laporan.
-3. Salin `dolan-game-2455202047/backend/.env.example` menjadi `.env`, lalu sesuaikan koneksi MySQL dan isi `JWT_SECRET` dengan nilai acak minimal 32 karakter.
-4. Jalankan backend dengan `npm install` lalu `npm run dev`.
+3. Jalankan `sql/04_kode_login_siswa.sql` untuk menambahkan kode login siswa sekali pakai.
+4. Salin `dolan-game-2455202047/backend/.env.example` menjadi `.env`, lalu sesuaikan koneksi MySQL dan isi `JWT_SECRET` dengan nilai acak minimal 32 karakter.
+5. Jalankan backend dengan `npm install` lalu `npm run dev`.
 
 Database default pada `.env.example` adalah `dolan_game`. Jangan commit file `.env`.
 
@@ -65,6 +66,7 @@ Sesi perlu dibuat pada backend melalui `POST /api/sesi` agar tampil di daftar sm
 | GET / POST | `/api/kelas` | 🔒 | Daftar / membuat kelas |
 | PUT / DELETE | `/api/kelas/:id` | 🔒 | Ubah / hapus kelas |
 | GET / POST | `/api/kelas/:id/siswa` | 🔒 | Daftar / tambah siswa pada kelas |
+| POST | `/api/kelas/:id/siswa/:siswaId/kode-login` | 🔒 | Buat kode login siswa sekali pakai, berlaku 60 detik |
 | PUT / DELETE | `/api/siswa/:id` | 🔒 | Ubah / hapus siswa |
 | GET / POST | `/api/sesi` | 🔒 | Daftar / membuat sesi |
 | PUT / DELETE | `/api/sesi/:id` | 🔒 | Ubah / hapus sesi |
@@ -130,9 +132,13 @@ Sesi memakai soal yang terhubung ke kuis terpilih dan mengembalikan `kodeRoom`. 
 
 ## Endpoint aplikasi siswa
 
+Halaman siswa dapat dibuka di `/#/siswa` pada domain frontend.
+
 ### `POST /api/mobile/masuk`
 
-Body: `{ "kodeKelas": "KLS-...", "nis": "..." }`. Respons berisi token siswa serta nama kelas dan tim default.
+Untuk cara masuk dengan kode sementara, body: `{ "kodeRedeem": "123456", "nama": "Nama siswa" }`. Guru menerbitkan kode dari dashboard smartboard; kode hanya berlaku 60 detik, hanya dapat digunakan sekali, dan disimpan sebagai hash di database.
+
+Login lama `{ "kodeKelas": "KLS-...", "nis": "..." }` tetap didukung agar klien sebelumnya tidak rusak.
 
 ### Endpoint bertanda 🔑
 
@@ -148,7 +154,16 @@ Memerlukan `Authorization: Bearer <token-siswa>`.
 | GET | `/api/mobile/latihan/percobaan/:id/hasil` | Skor, akurasi Bloom, dan soal salah setelah latihan selesai |
 | GET | `/api/mobile/peringkat?periode=minggu` | Peringkat siswa berdasarkan skor latihan |
 
-Kunci jawaban untuk latihan diperiksa di server dan tidak dikirim saat soal dimulai. Laporan kelas menggabungkan jawaban latihan dan sesi arena. Token siswa berlaku 30 hari.
+Kunci jawaban untuk latihan diperiksa di server dan tidak dikirim saat soal dimulai. Respons pengiriman jawaban menyertakan status benar/salah dan poin yang diperoleh tanpa mengirim kunci. Laporan kelas menggabungkan jawaban latihan dan sesi arena. Token siswa berlaku 30 hari.
+
+## Deployment Vercel
+
+Frontend dan backend membutuhkan dua project Vercel dari repository yang sama:
+
+- Frontend: Root Directory `dolan-game-2455202047/frontend`, build command `npm run build`, output directory `dist`, environment variable `VITE_API_URL=https://<domain-backend>`.
+- Backend: Root Directory `dolan-game-2455202047/backend`; entrypoint Express Vercel adalah `src/server.js`. Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME=dolan_game`, `DB_SSL=true`, `JWT_SECRET`, dan `CORS_ORIGIN=https://<domain-frontend>` pada Environment Variables project. `MYSQL_PUBLIC_URL` atau `DATABASE_URL` juga didukung; set `DB_SSL=true` untuk TiDB Cloud. TLS memakai verifikasi sertifikat, dan `DB_SSL_CA` dapat diisi dengan sertifikat CA PEM jika koneksi memerlukannya.
+
+TiDB Cloud Free dapat dipertimbangkan sebagai database MySQL-compatible. Periksa batas storage/kuota dan syarat paket yang tampil saat mendaftar; jangan pilih paket berbayar atau masukkan metode pembayaran jika ingin menghindari tagihan. Kompatibilitas TiDB dengan semua fitur MySQL belum diuji untuk aplikasi ini, jadi jalankan migrasi `00`–`04` dan uji endpoint sebelum dipakai. Isi koneksi database hanya di Environment Variables Vercel, jangan di repository atau chat. Nilai `localhost` pada `.env.example` hanya untuk pengembangan lokal.
 
 ## Endpoint game lama
 
