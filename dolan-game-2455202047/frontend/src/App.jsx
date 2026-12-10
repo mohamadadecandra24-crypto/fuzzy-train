@@ -6,6 +6,7 @@ import FormSoal from "./pages/FormSoal";
 import FormSesi from "./pages/FormSesi";
 import KelasSiswa from "./pages/KelasSiswa";
 import Laporan from "./pages/Laporan";
+import Pengaturan from "./pages/Pengaturan";
 import "./App.css";
 
 export default function App() {
@@ -20,6 +21,7 @@ export default function App() {
         <Route path="/sesi/baru" element={<FormSesi />} />
         <Route path="/kelas" element={<KelasSiswa />} />
         <Route path="/laporan" element={<Laporan />} />
+        <Route path="/pengaturan" element={<Pengaturan />} />
       </Routes>
     </HashRouter>
   );
