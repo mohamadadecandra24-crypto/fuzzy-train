@@ -1,0 +1,23 @@
+{
+  "info": {
+    "name": "DOLAN API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" }
+  ],
+  "item": [
+    {
+      "name": "Mobile - Masuk Siswa",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/mobile/masuk",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kodeKelas\": \"KLS-7Q2\",\n  \"nis\": \"20261040\"\n}"
+        }
+      }
+    }
+  ]
+}
