@@ -119,7 +119,15 @@ export default function BankSoal() {
   const [quizzes, setQuizzes] = useState(() => {
     try {
       const saved = localStorage.getItem("dolan_quizzes_v1");
-      return saved ? JSON.parse(saved) : initialQuizzes;
+      if (!saved) return initialQuizzes;
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed)
+        ? parsed.map((q) => ({
+            ...q,
+            count: q.count ?? q.total ?? 0,
+            bloom: q.bloom || { low: 0, mid: 0, hots: 0 },
+          }))
+        : initialQuizzes;
     } catch {
       return initialQuizzes;
     }
@@ -193,9 +201,9 @@ export default function BankSoal() {
       title: newQuizTitle.trim(),
       subject: newQuizSubject,
       grade: `Kelas ${newQuizGrade}`,
-      total: 0,
+      count: 0,
       status: "Draf",
-      bloomBars: [0, 0, 0],
+      bloom: { low: 0, mid: 0, hots: 0 },
     };
     saveQuizzes([created, ...quizzes]);
     setSelectedQuizId(newId);
