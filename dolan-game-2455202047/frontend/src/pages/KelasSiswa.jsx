@@ -108,19 +108,24 @@ export default function KelasSiswa() {
       const classStudents = items
         .filter((item) => item.classId === activeClass.id)
         .map((item) => ({ ...item }));
-      const otherStudents = items.filter((item) => item.classId !== activeClass.id);
+      const teamAssignments = teams.flatMap((team) =>
+        Array.from(
+          { length: Math.ceil(classStudents.length / teams.length) },
+          () => team
+        )
+      ).slice(0, classStudents.length);
 
-      for (let index = classStudents.length - 1; index > 0; index -= 1) {
+      for (let index = teamAssignments.length - 1; index > 0; index -= 1) {
         const randomIndex = Math.floor(Math.random() * (index + 1));
-        [classStudents[index], classStudents[randomIndex]] = [classStudents[randomIndex], classStudents[index]];
+        [teamAssignments[index], teamAssignments[randomIndex]] =
+          [teamAssignments[randomIndex], teamAssignments[index]];
       }
 
-      const randomizedStudents = classStudents.map((item, index) => ({
-        ...item,
-        team: teams[index % teams.length],
-      }));
-
-      return [...otherStudents, ...randomizedStudents];
+      return items.map((item) => {
+        if (item.classId !== activeClass.id) return item;
+        const studentIndex = classStudents.findIndex((student) => student.id === item.id);
+        return { ...item, team: teamAssignments[studentIndex] };
+      });
     });
   };
 
