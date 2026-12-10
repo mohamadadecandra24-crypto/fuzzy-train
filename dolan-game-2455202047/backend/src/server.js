@@ -1,11 +1,19 @@
 import express from "express";
 import cors from "cors";
+import apiRouter from "./api.routes.js";
 import gameRouter from "./game.routes.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors());
+const corsOrigins = String(process.env.CORS_ORIGIN || "*")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(cors({
+  origin: corsOrigins.includes("*") ? "*" : corsOrigins,
+}));
 app.use(express.json());
 
 app.get("/api/sehat", (req, res) => {
@@ -14,6 +22,7 @@ app.get("/api/sehat", (req, res) => {
 
 // Pasang router game di /api/game
 app.use("/api/game", gameRouter);
+app.use("/api", apiRouter);
 
 // Penanganan error terpusat
 app.use((err, req, res, next) => {
@@ -22,6 +31,7 @@ app.use((err, req, res, next) => {
     console.error(err);
   }
   res.status(status).json({
+    data: null,
     pesan: err.message || "Terjadi kesalahan pada server DOLAN.",
   });
 });

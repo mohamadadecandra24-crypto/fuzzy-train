@@ -1,23 +1,180 @@
 {
   "info": {
     "name": "DOLAN API",
+    "description": "Alur awal setup guru, CRUD dasar kelas/kuis/soal, dan login siswa. Jalankan sql/03_api_web.sql terlebih dahulu.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000" }
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "guruToken", "value": "" },
+    { "key": "siswaToken", "value": "" },
+    { "key": "kelasId", "value": "" },
+    { "key": "kodeKelas", "value": "" },
+    { "key": "kuisId", "value": "" }
   ],
   "item": [
     {
-      "name": "Mobile - Masuk Siswa",
+      "name": "1 - Buat akun guru pertama kali",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/setup",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nama\": \"Nama Guru\",\n  \"email\": \"guru@sekolah.sch.id\",\n  \"password\": \"contoh-sandi-aman-1234\",\n  \"mataPelajaran\": \"Matematika\",\n  \"sekolah\": \"SMA Contoh\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  pm.collectionVariables.set('guruToken', pm.response.json().data.token);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - Login guru",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"guru@sekolah.sch.id\",\n  \"password\": \"contoh-sandi-aman-1234\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  pm.collectionVariables.set('guruToken', pm.response.json().data.token);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - Buat kelas",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{guruToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/kelas",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nama\": \"XI IPA 2\",\n  \"tahunAjaran\": \"2026/2027 · Ganjil\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  const data = pm.response.json().data;",
+              "  pm.collectionVariables.set('kelasId', data.id);",
+              "  pm.collectionVariables.set('kodeKelas', data.kodeGabung);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 - Tambah siswa",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{guruToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/kelas/{{kelasId}}/siswa",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nama\": \"Rara Anggraini\",\n  \"nis\": \"20261040\",\n  \"timDefault\": \"A\"\n}"
+        }
+      }
+    },
+    {
+      "name": "5 - Buat kuis",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{guruToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/kuis",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"judul\": \"Bab 3 · Barisan dan deret\",\n  \"mataPelajaran\": \"Matematika\",\n  \"bab\": \"Bab 3\",\n  \"kelasSasaran\": \"XI\",\n  \"status\": \"siap\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  pm.collectionVariables.set('kuisId', pm.response.json().data.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6 - Tambah soal",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{guruToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/soal",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kuisId\": \"{{kuisId}}\",\n  \"tipe\": \"pilihan_ganda\",\n  \"teks\": \"Berapakah 2 + 2?\",\n  \"opsi\": [\n    { \"huruf\": \"A\", \"teks\": \"3\", \"kunci\": false },\n    { \"huruf\": \"B\", \"teks\": \"4\", \"kunci\": true },\n    { \"huruf\": \"C\", \"teks\": \"5\", \"kunci\": false },\n    { \"huruf\": \"D\", \"teks\": \"6\", \"kunci\": false }\n  ],\n  \"bloom\": \"C1\",\n  \"kesulitan\": \"mudah\",\n  \"durasiDetik\": 30,\n  \"pembahasan\": \"Dua ditambah dua sama dengan empat.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "7 - Login siswa",
       "request": {
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{baseUrl}}/api/mobile/masuk",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"kodeKelas\": \"KLS-7Q2\",\n  \"nis\": \"20261040\"\n}"
+          "raw": "{\n  \"kodeKelas\": \"{{kodeKelas}}\",\n  \"nis\": \"20261040\"\n}"
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  pm.collectionVariables.set('siswaToken', pm.response.json().data.token);",
+              "}"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

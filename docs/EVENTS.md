@@ -1,4 +1,6 @@
-# Dokumentasi Event Realtime (Socket.io) DOLAN
+# Rancangan Event Realtime (Socket.io) DOLAN
+
+> Catatan: daftar ini adalah kontrak rancangan untuk integrasi smartboard dan aplikasi siswa. Socket.io belum dipasang di backend; saat ini sesi permainan masih menggunakan REST API di `/api/game/*`.
 
 | Event | Arah | Isi data |
 |---|---|---|

@@ -267,16 +267,34 @@ export async function semuaSesi() {
   }));
 }
 
-export async function buatSesiArena({ judulSesi, mataPelajaran, namaTimList }) {
+export async function buatSesiArena({
+  judulSesi,
+  mataPelajaran,
+  namaTimList,
+  kuisId = null,
+  statusSesi = "berlangsung",
+}) {
   const judul = String(judulSesi || "").trim() || "Arena Kuis DOLAN Nusantara";
   const mapel = String(mataPelajaran || "").trim() || "Semua Mapel";
+  const status = ["menunggu", "berlangsung", "selesai"].includes(statusSesi)
+    ? statusSesi
+    : "berlangsung";
 
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
 
     let soalRows;
-    if (mapel && mapel !== "Semua Mapel" && mapel !== "Semua") {
+    if (kuisId) {
+      [soalRows] = await conn.query(
+        `SELECT bs.id
+         FROM bank_soal bs
+         JOIN kuis_soal ks ON ks.soal_id = bs.id
+         WHERE ks.kuis_id = ?
+         ORDER BY ks.urutan ASC, bs.id ASC`,
+        [Number(kuisId)]
+      );
+    } else if (mapel && mapel !== "Semua Mapel" && mapel !== "Semua") {
       [soalRows] = await conn.query(
         "SELECT id FROM bank_soal WHERE mata_pelajaran = ? ORDER BY id ASC",
         [mapel]
@@ -292,8 +310,8 @@ export async function buatSesiArena({ judulSesi, mataPelajaran, namaTimList }) {
     const kodePin = await generatePinUnik(conn);
     const [sesiResult] = await conn.query(
       `INSERT INTO sesi_game (kode_pin, judul_sesi, mata_pelajaran, status)
-       VALUES (?, ?, ?, 'berlangsung')`,
-      [kodePin, judul, mapel]
+       VALUES (?, ?, ?, ?)`,
+      [kodePin, judul, mapel, status]
     );
     const sesiId = sesiResult.insertId;
 

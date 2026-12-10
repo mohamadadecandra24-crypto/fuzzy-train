@@ -1,43 +1,162 @@
-# Dokumentasi REST API DOLAN
+# DOLAN REST API
 
-Format respons selalu sama:
-- Berhasil: `{ "data": ..., "pesan": "..." }`
-- Gagal: `{ "data": null, "pesan": "..." }`
+API menggunakan Express + MySQL. Endpoint REST baru menggunakan bentuk respons:
 
-## Warna Tim (Wajib Sama Web & Mobile)
-- **A (Komering)**: `bg: #A5B4FC`, `fg: #1E1B4B`
-- **B (Ogan)**: `bg: #FDBA74`, `fg: #431407`
-- **C (Lematang)**: `bg: #5EEAD4`, `fg: #042F2E`
-- **D (Musi)**: `bg: #F9A8D4`, `fg: #500724`
+```json
+{ "data": {}, "pesan": "..." }
+```
 
-## Endpoint Guru (`/api`)
-- `POST /api/auth/login` — Login guru, mengembalikan token
-- `POST /api/auth/pairing` 🔒 — Menghubungkan smartboard dengan kode pairing
-- `GET /api/kuis` 🔒 — Daftar kuis milik guru
-- `POST /api/kuis` 🔒 — Membuat kuis
-- `GET /api/kuis/:id` 🔒 — Detail kuis + semua soalnya
-- `PUT /api/kuis/:id` 🔒 — Mengubah kuis
-- `DELETE /api/kuis/:id` 🔒 — Menghapus kuis
-- `POST /api/soal` 🔒 — Menambah soal ke kuis
-- `PUT /api/soal/:id` 🔒 — Mengubah soal
-- `DELETE /api/soal/:id` 🔒 — Menghapus soal
-- `GET /api/kelas` 🔒 — Daftar kelas guru
-- `POST /api/kelas` 🔒 — Membuat kelas
-- `PUT / DELETE /api/kelas/:id` 🔒 — Mengubah / menghapus kelas
-- `GET /api/kelas/:id/siswa` 🔒 — Daftar siswa satu kelas
-- `POST /api/kelas/:id/siswa` 🔒 — Menambah siswa
-- `PUT / DELETE /api/siswa/:id` 🔒 — Mengubah / menghapus siswa
-- `GET /api/sesi?status=` 🔒 — Daftar sesi
-- `POST /api/sesi` 🔒 — Membuat sesi, mengembalikan `kodeRoom`
-- `PUT / DELETE /api/sesi/:id` 🔒 — Mengubah / menghapus sesi
-- `GET /api/laporan/kelas/:id` 🔒 — Rekap akurasi per level Bloom
+Jika gagal, respons berbentuk `{ "data": null, "pesan": "..." }`. Endpoint lama `/api/game/*` dipertahankan agar frontend yang sudah ada tetap kompatibel; bentuk respons endpoint lama belum memakai pembungkus `data`.
 
-## Endpoint Mobile (`/api/mobile`)
-- `POST /api/mobile/masuk` — Siswa masuk dengan `kodeKelas` + `nis`
-- `GET /api/mobile/beranda` 🔑 — Sesi berlangsung, statistik, latihan terakhir
-- `POST /api/mobile/sesi/gabung` 🔑 — Gabung sesi dengan `kodeRoom`
-- `GET /api/mobile/latihan` 🔑 — Daftar latihan untuk kelas siswa
-- `POST /api/mobile/latihan/:kuisId/mulai` 🔑 — Mulai percobaan latihan
-- `POST /api/mobile/latihan/percobaan/:id/jawab` 🔑 — Kirim jawaban + tingkat keyakinan
-- `GET /api/mobile/latihan/percobaan/:id/hasil` 🔑 — Nilai, akurasi per Bloom, nomor salah
-- `GET /api/mobile/peringkat?periode=minggu` 🔑 — Peringkat siswa & tim
+## Menjalankan database
+
+1. Jalankan `sql/00_database.sql`, `sql/01_buat_tabel.sql`, dan `sql/02_data_awal.sql`.
+2. Jalankan `sql/03_api_web.sql` untuk menambahkan tabel API guru, kelas, siswa, kuis, latihan, dan laporan.
+3. Salin `dolan-game-2455202047/backend/.env.example` menjadi `.env`, lalu sesuaikan koneksi MySQL dan isi `JWT_SECRET` dengan nilai acak minimal 32 karakter.
+4. Jalankan backend dengan `npm install` lalu `npm run dev`.
+
+Database default pada `.env.example` adalah `dolan_game`. Jangan commit file `.env`.
+
+## Autentikasi
+
+### `POST /api/auth/setup`
+
+Membuat akun guru pertama kali. Endpoint hanya bisa digunakan saat tabel `guru` masih kosong; kata sandi minimal 12 karakter. Setelah akun dibuat, endpoint ini menolak pembuatan akun kedua.
+
+```json
+{
+  "nama": "Nama Guru",
+  "email": "guru@sekolah.sch.id",
+  "password": "kata-sandi-minimal-12",
+  "mataPelajaran": "Matematika",
+  "sekolah": "SMA Contoh"
+}
+```
+
+### `POST /api/auth/login`
+
+Body: `{ "email": "guru@sekolah.sch.id", "password": "..." }`. Respons mengembalikan profil guru dan token Bearer yang berlaku 8 jam.
+
+Endpoint bertanda 🔒 memerlukan header:
+
+```http
+Authorization: Bearer <token>
+```
+
+## Endpoint guru
+
+| Method | URL | Akses | Keterangan |
+|---|---|---|---|
+| GET | `/api/auth/profil` | 🔒 | Profil guru yang masuk |
+| POST | `/api/auth/pairing` | 🔒 | Daftarkan smartboard dengan `nama` dan `kodePairing` |
+| GET | `/api/smartboard` | 🔒 | Daftar smartboard guru |
+| DELETE | `/api/smartboard/:id` | 🔒 | Putuskan smartboard |
+| GET / POST | `/api/kuis` | 🔒 | Daftar / membuat kuis |
+| GET / PUT / DELETE | `/api/kuis/:id` | 🔒 | Detail / ubah / hapus kuis |
+| GET | `/api/soal?kuisId=:id` | 🔒 | Daftar soal milik guru; filter kuis opsional |
+| POST | `/api/soal` | 🔒 | Tambah soal ke kuis |
+| PUT / DELETE | `/api/soal/:id` | 🔒 | Ubah / hapus soal |
+| GET / POST | `/api/kelas` | 🔒 | Daftar / membuat kelas |
+| PUT / DELETE | `/api/kelas/:id` | 🔒 | Ubah / hapus kelas |
+| GET / POST | `/api/kelas/:id/siswa` | 🔒 | Daftar / tambah siswa pada kelas |
+| PUT / DELETE | `/api/siswa/:id` | 🔒 | Ubah / hapus siswa |
+| GET / POST | `/api/sesi` | 🔒 | Daftar / membuat sesi |
+| PUT / DELETE | `/api/sesi/:id` | 🔒 | Ubah / hapus sesi |
+| GET | `/api/laporan/kelas/:id` | 🔒 | Akurasi jawaban per level Bloom |
+
+### Contoh pembuatan kuis
+
+```json
+{
+  "judul": "Barisan dan deret",
+  "mataPelajaran": "Matematika",
+  "bab": "Bab 3",
+  "kelasSasaran": "XI",
+  "status": "draf"
+}
+```
+
+### Contoh pembuatan soal
+
+```json
+{
+  "kuisId": 1,
+  "tipe": "pilihan_ganda",
+  "teks": "Berapakah 2 + 2?",
+  "opsi": [
+    { "huruf": "A", "teks": "3", "kunci": false },
+    { "huruf": "B", "teks": "4", "kunci": true },
+    { "huruf": "C", "teks": "5", "kunci": false },
+    { "huruf": "D", "teks": "6", "kunci": false }
+  ],
+  "bloom": "C1",
+  "kesulitan": "mudah",
+  "durasiDetik": 30,
+  "pembahasan": "Dua ditambah dua sama dengan empat."
+}
+```
+
+Tipe soal yang diterima: `pilihan_ganda`, `benar_salah`, `isian`. Penyimpanan saat ini menggunakan struktur pilihan A-D pada tabel `bank_soal`; tipe/Bloom/kesulitan/pembahasan disimpan terpisah di `metadata_soal`.
+
+Untuk `benar_salah`, kirim dua opsi berlabel A dan B. Untuk `isian`, kirim `jawabanBenar` sebagai teks; kunci jawaban tidak dikirim kepada siswa saat latihan dimulai.
+
+### Contoh kelas dan siswa
+
+```json
+{ "nama": "XI IPA 2", "tahunAjaran": "2026/2027 · Ganjil" }
+```
+
+Kode tim default siswa menggunakan `A` Komering, `B` Ogan, `C` Lematang, atau `D` Musi.
+
+### Contoh pembuatan sesi
+
+```json
+{
+  "kuisId": 1,
+  "kelasId": 1,
+  "nama": "Latihan Barisan",
+  "template": "rebut_sawah",
+  "mode": "latihan"
+}
+```
+
+Sesi memakai soal yang terhubung ke kuis terpilih dan mengembalikan `kodeRoom`. Backend saat ini hanya mendukung template `rebut_sawah` dan soal pilihan ganda untuk sesi arena; `speed_clash` belum tersedia. Jadwal masa depan membuat sesi berstatus `menunggu`. Sesi yang mempunyai riwayat jawaban tidak dapat dihapus. Kuis yang sudah digunakan sesi juga tidak dapat dihapus.
+
+## Endpoint aplikasi siswa
+
+### `POST /api/mobile/masuk`
+
+Body: `{ "kodeKelas": "KLS-...", "nis": "..." }`. Respons berisi token siswa serta nama kelas dan tim default.
+
+### Endpoint bertanda 🔑
+
+Memerlukan `Authorization: Bearer <token-siswa>`.
+
+| Method | URL | Keterangan |
+|---|---|---|
+| GET | `/api/mobile/beranda` | Sesi aktif, statistik jawaban, dan latihan terakhir |
+| POST | `/api/mobile/sesi/gabung` | Gabung sesi dengan `{ "kodeRoom": "..." }` |
+| GET | `/api/mobile/latihan` | Kuis berstatus siap milik guru kelas |
+| POST | `/api/mobile/latihan/:kuisId/mulai` | Mulai percobaan; soal dikirim tanpa kunci |
+| POST | `/api/mobile/latihan/percobaan/:id/jawab` | Body `soalId`, `opsi` (pilihan) atau `jawaban` (isian), `waktuMs`, `yakin` (`ragu/cukup/yakin`) |
+| GET | `/api/mobile/latihan/percobaan/:id/hasil` | Skor, akurasi Bloom, dan soal salah setelah latihan selesai |
+| GET | `/api/mobile/peringkat?periode=minggu` | Peringkat siswa berdasarkan skor latihan |
+
+Kunci jawaban untuk latihan diperiksa di server dan tidak dikirim saat soal dimulai. Laporan kelas menggabungkan jawaban latihan dan sesi arena. Token siswa berlaku 30 hari.
+
+## Endpoint game lama
+
+Endpoint berikut tetap tersedia untuk implementasi arena yang sudah ada:
+
+- `GET/POST /api/game/soal`, `DELETE /api/game/soal/:id`
+- `GET/POST /api/game/sesi`, `GET /api/game/sesi/:pinOrId`
+- `POST /api/game/sesi/:id/buka-petak`
+- `POST /api/game/sesi/:id/ganti-giliran`
+- `POST /api/game/sesi/:id/tutup-soal`
+- `POST /api/game/sesi/:id/reset-arena`
+- `POST /api/game/gabung`, `POST /api/game/jawab`
+- `GET /api/game/peserta/:id/riwayat`
+
+## Realtime
+
+Kontrak event yang direncanakan ada di [EVENTS.md](./EVENTS.md). Socket.io belum dipasang di backend ini; alur arena saat ini menggunakan REST polling/request.
