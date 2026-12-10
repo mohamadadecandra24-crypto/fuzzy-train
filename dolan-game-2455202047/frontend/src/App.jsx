@@ -4,6 +4,7 @@ import BankSoal from "./pages/BankSoal";
 import DolanGame from "./pages/Dolan";
 import FormSoal from "./pages/FormSoal";
 import FormSesi from "./pages/FormSesi";
+import KelasSiswa from "./pages/KelasSiswa";
 import "./App.css";
 
 export default function App() {
@@ -16,6 +17,7 @@ export default function App() {
         <Route path="/soal/:id/edit" element={<FormSoal />} />
         <Route path="/dolan" element={<DolanGame />} />
         <Route path="/sesi/baru" element={<FormSesi />} />
+        <Route path="/kelas" element={<KelasSiswa />} />
       </Routes>
     </HashRouter>
   );

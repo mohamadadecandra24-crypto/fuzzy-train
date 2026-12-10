@@ -44,6 +44,10 @@ a {
   padding: 20px 24px;
 }
 
+.dolan-shell.no-right-column {
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+
 .sidebar {
   background: var(--bg-surface);
   border: 1px solid var(--border-light);
@@ -511,6 +515,224 @@ a {
   overflow-x: auto;
 }
 
+.class-page {
+  min-width: 0;
+}
+
+.class-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.class-sidebar {
+  padding: 16px;
+}
+
+.compact {
+  padding: 8px 12px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.class-inline-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1.5px solid #93c5fd;
+  border-radius: 12px;
+  background: #eff6ff;
+}
+
+.class-inline-form input,
+.class-inline-form select,
+.student-inline-form input,
+.student-inline-form select {
+  width: 100%;
+  height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 13px;
+}
+
+.inline-form-actions,
+.student-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.class-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.class-list-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.class-list-item:hover {
+  background: #f8fafc;
+  border-color: var(--border-light);
+}
+
+.class-list-item.active {
+  border-color: #60a5fa;
+  background: #eff6ff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.06);
+}
+
+.class-list-item span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.class-list-item strong {
+  color: var(--text-main);
+  font-size: 14px;
+}
+
+.class-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.class-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.class-summary .page-subtitle {
+  margin: 4px 0 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.student-inline-form {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr auto;
+  align-items: end;
+  gap: 12px;
+  border: 1.5px solid #93c5fd;
+}
+
+.student-inline-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-main);
+}
+
+.student-form-actions {
+  margin: 0;
+  align-items: center;
+}
+
+.student-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+.student-table th,
+.student-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border-light);
+  text-align: left;
+  font-size: 13px;
+}
+
+.student-table th {
+  color: var(--text-muted);
+  font-weight: 700;
+  background: #f8fafc;
+}
+
+.team-badge {
+  display: inline-flex;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.student-status {
+  display: inline-flex;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.student-status.active {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.student-status.waiting {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.student-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.inline-link-btn {
+  border: none;
+  background: transparent;
+  color: #1d4ed8;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.inline-link-btn.danger {
+  color: #b91c1c;
+}
+
+.empty-table {
+  text-align: center !important;
+  color: var(--text-muted);
+  padding: 24px !important;
+}
+
 .questions-table {
   width: 100%;
   border-collapse: collapse;
@@ -558,10 +780,32 @@ a {
   .quiz-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .class-layout {
+    grid-template-columns: 190px minmax(0, 1fr);
+  }
+  .student-inline-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .student-form-actions {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 640px) {
   .quiz-grid {
+    grid-template-columns: 1fr;
+  }
+  .dolan-shell.no-right-column {
+    grid-template-columns: 1fr;
+  }
+  .class-layout {
+    grid-template-columns: 1fr;
+  }
+  .class-summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .student-inline-form {
     grid-template-columns: 1fr;
   }
 }

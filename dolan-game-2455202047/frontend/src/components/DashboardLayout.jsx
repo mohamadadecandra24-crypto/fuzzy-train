@@ -11,7 +11,7 @@ const navItems = [
 
 export default function DashboardLayout({ children, rightPanel }) {
   return (
-    <div className="dolan-shell">
+    <div className={`dolan-shell ${rightPanel ? "" : "no-right-column"}`}>
       <aside className="sidebar">
         <div>
           <div className="brand-box">
