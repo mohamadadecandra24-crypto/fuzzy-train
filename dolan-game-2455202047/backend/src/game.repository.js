@@ -393,7 +393,7 @@ export async function buatSesiArena({
 export async function detailSesi(pinOrId) {
   const kunci = normalisasiPin(pinOrId);
   const [sesiRows] = await pool.query(
-    `SELECT s.*, TIMESTAMPDIFF(SECOND, s.soal_dibuka_pada, NOW()) AS detik_berjalan
+    `SELECT s.*, FLOOR(EXTRACT(EPOCH FROM (NOW() - s.soal_dibuka_pada)))::int AS detik_berjalan
      FROM sesi_game s
      WHERE s.kode_pin = ? OR s.id = ?
      LIMIT 1`,
@@ -525,7 +525,7 @@ export async function bukaPetak(sesiId, petakIndeks) {
 
   let soalId = petak.soal_id;
   if (!soalId) {
-    const [acak] = await pool.query("SELECT id FROM bank_soal ORDER BY RAND() LIMIT 1");
+    const [acak] = await pool.query("SELECT id FROM bank_soal ORDER BY RANDOM() LIMIT 1");
     if (acak.length === 0) {
       throw buatGalat(400, "Belum ada soal di bank soal.");
     }

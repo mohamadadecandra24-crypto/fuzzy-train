@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import apiRouter from "./api.routes.js";
+import pool from "./db.js";
 import gameRouter from "./game.routes.js";
 
 const app = express();
@@ -16,8 +17,23 @@ app.use(cors({
 }));
 app.use(express.json());
 
-app.get("/api/sehat", (req, res) => {
-  res.json({ status: "ok", aplikasi: "DOLAN", waktu: new Date().toISOString() });
+app.get("/api/sehat", async (req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    res.json({
+      status: "ok",
+      database: "ok",
+      aplikasi: "DOLAN",
+      waktu: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error("Pemeriksaan koneksi database gagal:", error);
+    res.status(503).json({
+      status: "error",
+      database: "unavailable",
+      aplikasi: "DOLAN",
+    });
+  }
 });
 
 // Pasang router game di /api/game

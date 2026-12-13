@@ -161,9 +161,9 @@ Kunci jawaban untuk latihan diperiksa di server dan tidak dikirim saat soal dimu
 Frontend dan backend membutuhkan dua project Vercel dari repository yang sama:
 
 - Frontend: Root Directory `dolan-game-2455202047/frontend`, build command `npm run build`, output directory `dist`, environment variable `VITE_API_URL=https://<domain-backend>`.
-- Backend: Root Directory `dolan-game-2455202047/backend`; entrypoint Express Vercel adalah `src/server.js`. Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME=dolan_game`, `JWT_SECRET`, dan `CORS_ORIGIN=https://<domain-frontend>` pada Environment Variables project. `MYSQL_PUBLIC_URL` atau `DATABASE_URL` juga didukung. Koneksi ke hostname `*.tidbcloud.com` otomatis memakai TLS; set `DB_SSL=true` untuk host lain yang mewajibkan TLS. TLS memakai verifikasi sertifikat, dan `DB_SSL_CA` dapat diisi dengan sertifikat CA PEM jika koneksi memerlukannya.
+- Backend: Root Directory `dolan-game-2455202047/backend`; entrypoint Express Vercel adalah `src/server.js`. Set `DATABASE_URL` ke pooled connection string PostgreSQL dari Neon, serta `JWT_SECRET` dan `CORS_ORIGIN=https://<domain-frontend>` pada Environment Variables project backend.
 
-TiDB Cloud Free dapat dipertimbangkan sebagai database MySQL-compatible. Periksa batas storage/kuota dan syarat paket yang tampil saat mendaftar; jangan pilih paket berbayar atau masukkan metode pembayaran jika ingin menghindari tagihan. Kompatibilitas TiDB dengan semua fitur MySQL belum diuji untuk aplikasi ini, jadi jalankan migrasi `00`–`04` dan uji endpoint sebelum dipakai. Isi koneksi database hanya di Environment Variables Vercel, jangan di repository atau chat. Nilai `localhost` pada `.env.example` hanya untuk pengembangan lokal.
+Untuk Neon, pilih schema `public` di SQL Editor lalu jalankan `dolan-game-2455202047/sql/neon_schema.sql`. Jalankan `neon_seed.sql` jika ingin data contoh. Jangan jalankan skrip `00`–`04` pada Neon; skrip tersebut menggunakan sintaks MySQL. `GLOBAL_CONFIG` juga tidak dipakai sebagai koneksi database oleh aplikasi. Simpan `DATABASE_URL` hanya sebagai Environment Variable backend Vercel, jangan di repository atau chat.
 
 ## Endpoint game lama
 

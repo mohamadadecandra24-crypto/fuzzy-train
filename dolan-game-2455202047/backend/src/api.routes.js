@@ -180,7 +180,7 @@ router.post("/auth/setup", asyncRoute(async (req, res) => {
   const conn = await pool.getConnection();
   let lockAcquired = false;
   try {
-    const [lockRows] = await conn.query("SELECT GET_LOCK('dolan_guru_setup', 5) AS acquired");
+    const [lockRows] = await conn.query("SELECT pg_try_advisory_lock(hashtext('dolan_guru_setup')::bigint) AS acquired");
     lockAcquired = Number(lockRows[0]?.acquired) === 1;
     if (!lockAcquired) throw galat(503, "Setup akun sedang dipakai. Coba lagi.");
 
@@ -201,7 +201,7 @@ router.post("/auth/setup", asyncRoute(async (req, res) => {
     if (error.code === "ER_DUP_ENTRY") throw galat(409, "Email sudah terdaftar.");
     throw error;
   } finally {
-    if (lockAcquired) await conn.query("SELECT RELEASE_LOCK('dolan_guru_setup')");
+    if (lockAcquired) await conn.query("SELECT pg_advisory_unlock(hashtext('dolan_guru_setup')::bigint)");
     conn.release();
   }
 }));
@@ -505,10 +505,10 @@ router.get("/mobile/latihan/percobaan/:id/hasil", authSiswa, asyncRoute(async (r
 router.get("/mobile/peringkat", authSiswa, asyncRoute(async (req, res) => {
   const periode = String(req.query.periode || "semua").toLowerCase();
   const interval = {
-    minggu: "7 DAY",
-    bulan: "30 DAY",
+    minggu: "7 days",
+    bulan: "30 days",
   }[periode];
-  const dateFilter = interval ? `AND l.selesai_pada >= DATE_SUB(NOW(), INTERVAL ${interval})` : "";
+  const dateFilter = interval ? `AND l.selesai_pada >= NOW() - INTERVAL '${interval}'` : "";
   const [rows] = await pool.query(
     `SELECT s.id, s.nama, s.tim_default,
             COALESCE(SUM(l.skor), 0) AS poin,
@@ -764,9 +764,9 @@ router.put("/soal/:id", asyncRoute(async (req, res) => {
       `INSERT INTO metadata_soal
        (soal_id, tipe, bloom, kesulitan, pembahasan, jawaban_isian)
        VALUES (?, ?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE tipe = VALUES(tipe), bloom = VALUES(bloom),
-         kesulitan = VALUES(kesulitan), pembahasan = VALUES(pembahasan),
-         jawaban_isian = VALUES(jawaban_isian)`,
+       ON CONFLICT (soal_id) DO UPDATE SET tipe = EXCLUDED.tipe, bloom = EXCLUDED.bloom,
+         kesulitan = EXCLUDED.kesulitan, pembahasan = EXCLUDED.pembahasan,
+         jawaban_isian = EXCLUDED.jawaban_isian`,
       [soalId, tipe, bloom, kesulitan, String(req.body?.pembahasan || "").trim() || null, jawabanIsian]
     );
     await conn.query("UPDATE kuis_soal SET kuis_id = ? WHERE soal_id = ? AND kuis_id IN (SELECT id FROM kuis WHERE guru_id = ?)", [kuisId, soalId, req.guruId]);
