@@ -26,6 +26,10 @@ export default function SmartboardLogin() {
 
   const submit = async (event) => {
     event.preventDefault();
+    if ((form.password || "").length < 6) {
+      setError("Kata sandi harus minimal 6 karakter.");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
@@ -38,7 +42,60 @@ export default function SmartboardLogin() {
       sessionStorage.setItem(GURU_KEY, JSON.stringify(data.guru));
       navigate("/smartboard/home", { replace: true });
     } catch (requestError) {
-      setError(requestError.message || "Tidak dapat masuk ke Smartboard.");
+      const msg = requestError?.message || "";
+      const isNetworkErr =
+        msg.includes("Gagal terhubung") ||
+        msg.includes("Failed to fetch") ||
+        msg.includes("NetworkError");
+      if (!isNetworkErr) {
+        setError(msg || "Tidak dapat masuk ke Smartboard.");
+        setLoading(false);
+        return;
+      }
+
+      // Fallback lokal saat backend tidak berjalan (mis. di Vercel)
+      try {
+        const saved = localStorage.getItem("dolan_teacher_accounts_v1");
+        const accounts = saved ? JSON.parse(saved) : [];
+        const emailLower = (form.email || "").trim().toLowerCase();
+
+        if (mode === "setup") {
+          if (accounts.some((a) => a.email.toLowerCase() === emailLower)) {
+            setError("Email guru sudah terdaftar. Silakan masuk.");
+            setLoading(false);
+            return;
+          }
+          const newGuru = {
+            id: Date.now(),
+            nama: form.nama.trim() || "Guru",
+            email: emailLower,
+            password: form.password,
+            mataPelajaran: form.mataPelajaran || "Matematika",
+            sekolah: form.sekolah.trim() || "Sekolah",
+          };
+          localStorage.setItem(
+            "dolan_teacher_accounts_v1",
+            JSON.stringify([...accounts, newGuru])
+          );
+          sessionStorage.setItem(TOKEN_KEY, `local-token-${newGuru.id}`);
+          sessionStorage.setItem(GURU_KEY, JSON.stringify(newGuru));
+          navigate("/smartboard/home", { replace: true });
+        } else {
+          const found = accounts.find(
+            (a) => a.email.toLowerCase() === emailLower && a.password === form.password
+          );
+          if (!found) {
+            setError("Email atau kata sandi salah, atau akun belum dibuat.");
+            setLoading(false);
+            return;
+          }
+          sessionStorage.setItem(TOKEN_KEY, `local-token-${found.id}`);
+          sessionStorage.setItem(GURU_KEY, JSON.stringify(found));
+          navigate("/smartboard/home", { replace: true });
+        }
+      } catch {
+        setError("Gagal memproses akun lokal.");
+      }
     } finally {
       setLoading(false);
     }

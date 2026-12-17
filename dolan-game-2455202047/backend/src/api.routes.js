@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import { Router } from "express";
 import pool from "./db.js";
 import {
@@ -41,6 +41,10 @@ function galat(statusCode, pesan) {
 function idValid(value) {
   const id = Number(value);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function hashKodeRedeem(code) {
+  return createHash("sha256").update(code).digest("hex");
 }
 
 function validasiDurasi(value, fallback = 30) {
@@ -175,14 +179,21 @@ router.post("/auth/setup", asyncRoute(async (req, res) => {
   const sekolah = String(req.body?.sekolah || "").trim();
   if (!nama || !email || !password) throw galat(400, "Nama, email, dan kata sandi wajib diisi.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw galat(400, "Format email tidak valid.");
-  if (password.length < 12) throw galat(400, "Kata sandi harus minimal 12 karakter.");
+  if (nama.length > 100 || email.length > 120 || mataPelajaran.length > 80 || sekolah.length > 120) {
+    throw galat(400, "Nama, email, mata pelajaran, atau sekolah melebihi batas karakter.");
+  }
+  if (password.length < 6) throw galat(400, "Kata sandi harus minimal 6 karakter.");
 
   const conn = await pool.getConnection();
   let lockAcquired = false;
   try {
-    const [lockRows] = await conn.query("SELECT pg_try_advisory_lock(hashtext('dolan_guru_setup')::bigint) AS acquired");
-    lockAcquired = Number(lockRows[0]?.acquired) === 1;
-    if (!lockAcquired) throw galat(503, "Setup akun sedang dipakai. Coba lagi.");
+    if (pool.databaseType === "postgres") {
+      const [lockRows] = await conn.query(
+        "SELECT pg_try_advisory_lock(hashtext('dolan_guru_setup')::bigint) AS acquired"
+      );
+      lockAcquired = Number(lockRows[0]?.acquired) === 1;
+      if (!lockAcquired) throw galat(503, "Setup akun sedang dipakai. Coba lagi.");
+    }
 
     const [rows] = await conn.query("SELECT COUNT(*) AS jumlah FROM guru");
     if (Number(rows[0].jumlah) > 0) {
@@ -201,7 +212,9 @@ router.post("/auth/setup", asyncRoute(async (req, res) => {
     if (error.code === "ER_DUP_ENTRY") throw galat(409, "Email sudah terdaftar.");
     throw error;
   } finally {
-    if (lockAcquired) await conn.query("SELECT pg_advisory_unlock(hashtext('dolan_guru_setup')::bigint)");
+    if (lockAcquired) {
+      await conn.query("SELECT pg_advisory_unlock(hashtext('dolan_guru_setup')::bigint)");
+    }
     conn.release();
   }
 }));
@@ -226,6 +239,56 @@ router.post("/auth/login", asyncRoute(async (req, res) => {
 }));
 
 router.post("/mobile/masuk", asyncRoute(async (req, res) => {
+  const kodeRedeem = String(req.body?.kodeRedeem || "").replace(/\s+/g, "");
+  if (kodeRedeem) {
+    const nama = String(req.body?.nama || "").trim();
+    if (!/^\d{6}$/.test(kodeRedeem) || !nama) {
+      throw galat(400, "Kode masuk enam digit dan nama siswa wajib diisi.");
+    }
+
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      const [rows] = await conn.query(
+        `SELECT kr.id AS kode_id, s.id, s.nama, s.nis, s.tim_default, s.kelas_id,
+                k.nama AS nama_kelas
+         FROM kode_login_siswa kr
+         JOIN siswa s ON s.id = kr.siswa_id
+         JOIN kelas k ON k.id = s.kelas_id
+         WHERE kr.kode_hash = ? AND kr.digunakan_pada IS NULL
+           AND kr.berlaku_sampai > NOW()
+         LIMIT 1 FOR UPDATE`,
+        [hashKodeRedeem(kodeRedeem)]
+      );
+      if (!rows[0] || rows[0].nama.localeCompare(nama, undefined, { sensitivity: "base" }) !== 0) {
+        throw galat(401, "Kode tidak valid, nama tidak cocok, atau kode sudah kedaluwarsa.");
+      }
+
+      const siswa = rows[0];
+      const token = buatTokenSiswa(siswa);
+      await conn.query("UPDATE kode_login_siswa SET digunakan_pada = NOW() WHERE id = ?", [siswa.kode_id]);
+      await conn.query("UPDATE siswa SET login_terakhir = NOW() WHERE id = ?", [siswa.id]);
+      await conn.commit();
+      kirim(res, {
+        token,
+        siswa: {
+          id: siswa.id,
+          nama: siswa.nama,
+          nis: siswa.nis,
+          kelas: siswa.nama_kelas,
+          tim: siswa.tim_default,
+          timNama: timSiswa[siswa.tim_default]?.nama,
+        },
+      }, "Berhasil masuk.", 200);
+      return;
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    } finally {
+      conn.release();
+    }
+  }
+
   const kodeKelas = String(req.body?.kodeKelas || "").trim().toUpperCase();
   const nis = String(req.body?.nis || "").trim();
   if (!kodeKelas || !nis) throw galat(400, "Kode kelas dan NIS wajib diisi.");
@@ -278,7 +341,7 @@ router.get("/mobile/beranda", authSiswa, asyncRoute(async (req, res) => {
             COALESCE(SUM(j.benar), 0) AS benar,
             COALESCE(SUM(j.poin_didapat), 0) AS poin
      FROM jawaban_sesi j
-     JOIN peserta_sesi ps ON ps.id = j.peserta_id
+     JOIN peserta_game ps ON ps.id = j.peserta_id
      JOIN sesi_web sw ON sw.sesi_id = j.sesi_id
      WHERE sw.kelas_id = ? AND LOWER(ps.nama_siswa) = LOWER(?)`,
     [req.kelasId, siswa.nama]
@@ -403,7 +466,7 @@ router.post("/mobile/latihan/percobaan/:id/jawab", authSiswa, asyncRoute(async (
   if (attempts[0].selesai_pada) throw galat(409, "Latihan ini sudah selesai.");
 
   const [questions] = await pool.query(
-    `SELECT bs.id, bs.kunci_jawaban, ms.tipe, ms.jawaban_isian, bs.pilihan_a
+    `SELECT bs.id, bs.kunci_jawaban, bs.poin, ms.tipe, ms.jawaban_isian, bs.pilihan_a
      FROM bank_soal bs JOIN kuis_soal ks ON ks.soal_id = bs.id
      LEFT JOIN metadata_soal ms ON ms.soal_id = bs.id
      WHERE bs.id = ? AND ks.kuis_id = ? LIMIT 1`,
@@ -423,6 +486,8 @@ router.post("/mobile/latihan/percobaan/:id/jawab", authSiswa, asyncRoute(async (
         { sensitivity: "accent" }
       ) === 0
     : questions[0].kunci_jawaban === pilihan;
+  const poinSoal = Number(questions[0].poin);
+  const poinDidapat = benar ? (Number.isFinite(poinSoal) ? poinSoal : 100) : 0;
   try {
     await pool.query(
       `INSERT INTO jawaban_latihan
@@ -434,8 +499,8 @@ router.post("/mobile/latihan/percobaan/:id/jawab", authSiswa, asyncRoute(async (
     if (error.code === "ER_DUP_ENTRY") throw galat(409, "Jawaban soal ini sudah dikirim.");
     throw error;
   }
-  if (benar) {
-    await pool.query("UPDATE latihan SET skor = skor + 100 WHERE id = ?", [attemptId]);
+  if (poinDidapat > 0) {
+    await pool.query("UPDATE latihan SET skor = skor + ? WHERE id = ?", [poinDidapat, attemptId]);
   }
 
   const [counts] = await pool.query(
@@ -446,7 +511,13 @@ router.post("/mobile/latihan/percobaan/:id/jawab", authSiswa, asyncRoute(async (
   );
   const selesai = Number(counts[0].dijawab) >= Number(counts[0].total);
   if (selesai) await pool.query("UPDATE latihan SET selesai_pada = NOW() WHERE id = ?", [attemptId]);
-  kirim(res, { percobaanId: attemptId, diterima: true, selesai }, "Jawaban berhasil dikirim.");
+  kirim(res, {
+    percobaanId: attemptId,
+    diterima: true,
+    benar,
+    poinDidapat,
+    selesai,
+  }, "Jawaban berhasil dikirim.");
 }));
 
 router.get("/mobile/latihan/percobaan/:id/hasil", authSiswa, asyncRoute(async (req, res) => {
@@ -563,6 +634,9 @@ router.post("/kuis", asyncRoute(async (req, res) => {
   if (!judul || !mataPelajaran || !bab) {
     throw galat(400, "Judul, mata pelajaran, dan bab wajib diisi.");
   }
+  if (judul.length > 150 || mataPelajaran.length > 80 || bab.length > 80 || kelasSasaran.length > 10) {
+    throw galat(400, "Judul, mata pelajaran, bab, atau kelas sasaran melebihi batas karakter.");
+  }
   if (!status) throw galat(400, "Status kuis harus draf atau siap.");
   const [result] = await pool.query(
     `INSERT INTO kuis (guru_id, judul, mata_pelajaran, bab, kelas_sasaran, status)
@@ -608,6 +682,9 @@ router.put("/kuis/:id", asyncRoute(async (req, res) => {
   const kelasSasaran = String(req.body?.kelasSasaran ?? current.kelas_sasaran).trim();
   const status = statusKuis(req.body?.status ?? current.status);
   if (!judul || !mataPelajaran || !bab || !status) throw galat(400, "Data kuis tidak valid.");
+  if (judul.length > 150 || mataPelajaran.length > 80 || bab.length > 80 || kelasSasaran.length > 10) {
+    throw galat(400, "Judul, mata pelajaran, bab, atau kelas sasaran melebihi batas karakter.");
+  }
   await pool.query(
     `UPDATE kuis SET judul = ?, mata_pelajaran = ?, bab = ?, kelas_sasaran = ?, status = ?
      WHERE id = ? AND guru_id = ?`,
@@ -801,10 +878,13 @@ router.delete("/soal/:id", asyncRoute(async (req, res) => {
     throw galat(409, "Soal sudah dipakai dan memiliki riwayat jawaban, sehingga tidak dapat dihapus.");
   }
   await pool.query(
-    `DELETE bs FROM bank_soal bs
-     JOIN kuis_soal ks ON ks.soal_id = bs.id
-     JOIN kuis q ON q.id = ks.kuis_id
-     WHERE bs.id = ? AND q.guru_id = ?`,
+    `DELETE FROM bank_soal bs
+     WHERE bs.id = ? AND EXISTS (
+       SELECT 1
+       FROM kuis_soal ks
+       JOIN kuis q ON q.id = ks.kuis_id
+       WHERE ks.soal_id = bs.id AND q.guru_id = ?
+     )`,
     [soalId, req.guruId]
   );
   kirim(res, { id: soalId }, "Soal berhasil dihapus.");
@@ -831,6 +911,9 @@ router.post("/kelas", asyncRoute(async (req, res) => {
   const nama = String(req.body?.nama || "").trim();
   const tahunAjaran = String(req.body?.tahunAjaran || "").trim();
   if (!nama || !tahunAjaran) throw galat(400, "Nama kelas dan tahun ajaran wajib diisi.");
+  if (nama.length > 40 || tahunAjaran.length > 20) {
+    throw galat(400, "Nama kelas maksimal 40 karakter dan tahun ajaran maksimal 20 karakter.");
+  }
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
@@ -857,6 +940,9 @@ router.put("/kelas/:id", asyncRoute(async (req, res) => {
   const nama = String(req.body?.nama ?? kelas.nama).trim();
   const tahunAjaran = String(req.body?.tahunAjaran ?? kelas.tahun_ajaran).trim();
   if (!nama || !tahunAjaran) throw galat(400, "Nama kelas dan tahun ajaran wajib diisi.");
+  if (nama.length > 40 || tahunAjaran.length > 20) {
+    throw galat(400, "Nama kelas maksimal 40 karakter dan tahun ajaran maksimal 20 karakter.");
+  }
   await pool.query("UPDATE kelas SET nama = ?, tahun_ajaran = ? WHERE id = ?", [nama, tahunAjaran, kelasId]);
   kirim(res, { id: kelasId, nama, tahunAjaran, kodeGabung: kelas.kode_gabung }, "Kelas berhasil diperbarui.");
 }));
@@ -904,6 +990,57 @@ router.get("/kelas/:id/siswa", asyncRoute(async (req, res) => {
   })), "Daftar siswa berhasil dimuat.");
 }));
 
+router.post("/kelas/:id/siswa/:siswaId/kode-login", asyncRoute(async (req, res) => {
+  const kelasId = idValid(req.params.id);
+  const siswaId = idValid(req.params.siswaId);
+  if (!kelasId || !siswaId) throw galat(400, "ID kelas atau siswa tidak valid.");
+  if (!(await kelasMilikGuru(kelasId, req.guruId))) throw galat(404, "Kelas tidak ditemukan.");
+  const [students] = await pool.query(
+    "SELECT id, nama FROM siswa WHERE id = ? AND kelas_id = ? LIMIT 1",
+    [siswaId, kelasId]
+  );
+  if (!students[0]) throw galat(404, "Siswa tidak ditemukan di kelas ini.");
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [lockedStudents] = await conn.query(
+      "SELECT id FROM siswa WHERE id = ? AND kelas_id = ? FOR UPDATE",
+      [siswaId, kelasId]
+    );
+    if (!lockedStudents[0]) throw galat(404, "Siswa tidak ditemukan di kelas ini.");
+    await conn.query(
+      "UPDATE kode_login_siswa SET digunakan_pada = NOW() WHERE siswa_id = ? AND digunakan_pada IS NULL",
+      [siswaId]
+    );
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const code = String(randomInt(100000, 1000000));
+      try {
+        await conn.query(
+          `INSERT INTO kode_login_siswa (siswa_id, kode_hash, berlaku_sampai)
+           VALUES (?, ?, NOW() + INTERVAL '60 seconds')`,
+          [siswaId, hashKodeRedeem(code)]
+        );
+        await conn.commit();
+        kirim(res, {
+          kodeRedeem: code,
+          namaSiswa: students[0].nama,
+          berlakuDalamDetik: 60,
+        }, "Kode masuk siswa siap digunakan selama 60 detik.", 201);
+        return;
+      } catch (error) {
+        if (error.code !== "ER_DUP_ENTRY") throw error;
+      }
+    }
+    throw galat(500, "Gagal membuat kode masuk unik. Coba lagi.");
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+}));
+
 router.post("/kelas/:id/siswa", asyncRoute(async (req, res) => {
   const kelasId = idValid(req.params.id);
   if (!kelasId) throw galat(400, "ID kelas tidak valid.");
@@ -912,6 +1049,9 @@ router.post("/kelas/:id/siswa", asyncRoute(async (req, res) => {
   const nis = String(req.body?.nis || "").trim();
   const team = String(req.body?.timDefault || "A").toUpperCase();
   if (!nama || !nis) throw galat(400, "Nama siswa dan NIS wajib diisi.");
+  if (nama.length > 100 || nis.length > 20) {
+    throw galat(400, "Nama siswa maksimal 100 karakter dan NIS maksimal 20 karakter.");
+  }
   if (!timSiswa[team]) throw galat(400, "Tim default harus A, B, C, atau D.");
   const [result] = await pool.query(
     "INSERT INTO siswa (kelas_id, nama, nis, tim_default) VALUES (?, ?, ?, ?)",
@@ -933,6 +1073,9 @@ router.put("/siswa/:id", asyncRoute(async (req, res) => {
   const nis = String(req.body?.nis ?? rows[0].nis).trim();
   const team = String(req.body?.timDefault ?? rows[0].tim_default).toUpperCase();
   if (!nama || !nis) throw galat(400, "Nama siswa dan NIS wajib diisi.");
+  if (nama.length > 100 || nis.length > 20) {
+    throw galat(400, "Nama siswa maksimal 100 karakter dan NIS maksimal 20 karakter.");
+  }
   if (!timSiswa[team]) throw galat(400, "Tim default harus A, B, C, atau D.");
   await pool.query("UPDATE siswa SET nama = ?, nis = ?, tim_default = ? WHERE id = ?", [nama, nis, team, siswaId]);
   kirim(res, { id: siswaId, kelasId: rows[0].kelas_id, nama, nis, timDefault: team, tim: timSiswa[team] }, "Data siswa berhasil diperbarui.");
@@ -942,8 +1085,9 @@ router.delete("/siswa/:id", asyncRoute(async (req, res) => {
   const siswaId = idValid(req.params.id);
   if (!siswaId) throw galat(400, "ID siswa tidak valid.");
   const [result] = await pool.query(
-    `DELETE s FROM siswa s JOIN kelas k ON k.id = s.kelas_id
-     WHERE s.id = ? AND k.guru_id = ?`,
+    `DELETE FROM siswa s
+     USING kelas k
+     WHERE s.kelas_id = k.id AND s.id = ? AND k.guru_id = ?`,
     [siswaId, req.guruId]
   );
   if (!result.affectedRows) throw galat(404, "Siswa tidak ditemukan.");
@@ -1150,8 +1294,8 @@ router.get("/auth/profil", asyncRoute(async (req, res) => {
 router.post("/auth/pairing", asyncRoute(async (req, res) => {
   const nama = String(req.body?.nama || "").trim();
   const kodePairing = String(req.body?.kodePairing || "").trim().toUpperCase();
-  if (!nama || !/^[A-Z0-9-]{4,20}$/.test(kodePairing)) {
-    throw galat(400, "Nama smartboard dan kode pairing 4-20 karakter wajib diisi.");
+  if (!nama || nama.length > 80 || !/^[A-Z0-9-]{4,10}$/.test(kodePairing)) {
+    throw galat(400, "Nama smartboard maksimal 80 karakter dan kode pairing harus 4-10 karakter.");
   }
   try {
     const [result] = await pool.query(

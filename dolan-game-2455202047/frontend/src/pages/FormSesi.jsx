@@ -113,7 +113,31 @@ export default function FormSesi() {
             </span>
             <button
               type="button"
-              onClick={() => navigate("/dolan")}
+              onClick={() => {
+                const kodeRoom = String(Math.floor(100000 + Math.random() * 900000));
+                try {
+                  const saved = localStorage.getItem("dolan_sessions_v1");
+                  const current = saved ? JSON.parse(saved) : [];
+                  const newSession = {
+                    id: Date.now(),
+                    nama: `${template} · ${bab.split("·")[0].trim()}`,
+                    sub: `${bab} · mode ${mode}`,
+                    template,
+                    kelas,
+                    jadwal: "Hari ini, sekarang",
+                    status: "Berlangsung",
+                    kodeRoom,
+                    jumlahSoal,
+                  };
+                  localStorage.setItem(
+                    "dolan_sessions_v1",
+                    JSON.stringify([newSession, ...current])
+                  );
+                } catch {
+                  // ignore storage errors
+                }
+                navigate("/smartboard");
+              }}
               style={{ background: "#ea580c", color: "#fff", border: "none", borderRadius: 10, padding: "10px 18px", fontWeight: 700, cursor: "pointer" }}
             >
               Tampilkan di smartboard
