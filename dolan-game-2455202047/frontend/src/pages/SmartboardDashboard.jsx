@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { ambilKelasGuru, ambilSesiGuru, formatKodePin } from "../api/game";
+import {
+  buatKelasGuru,
+  ambilKelasGuru,
+  ambilSesiGuru,
+  ambilSiswaKelasGuru,
+  formatKodePin,
+  tambahSiswaKelasGuru,
+  terbitkanKodeLoginSiswa,
+} from "../api/game";
 import { GURU_KEY, TOKEN_KEY } from "./SmartboardLogin";
 
 function formatSchedule(value) {
@@ -57,6 +65,16 @@ export default function SmartboardDashboard() {
   });
   const [sessions, setSessions] = useState([]);
   const [classes, setClasses] = useState([]);
+  const [selectedClassId, setSelectedClassId] = useState("");
+  const [studentsState, setStudentsState] = useState({ classId: "", students: [] });
+  const [selectedStudentId, setSelectedStudentId] = useState("");
+  const [redeemCode, setRedeemCode] = useState(null);
+  const [codeSeconds, setCodeSeconds] = useState(0);
+  const [codeError, setCodeError] = useState("");
+  const [codeLoading, setCodeLoading] = useState(false);
+  const [classDraft, setClassDraft] = useState({ nama: "", tahunAjaran: "" });
+  const [studentDraft, setStudentDraft] = useState({ nama: "", nis: "", timDefault: "A" });
+  const [setupLoading, setSetupLoading] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -79,7 +97,35 @@ export default function SmartboardDashboard() {
         setClasses(classData);
         setError("");
       } catch (loadError) {
-        if (active) setError(loadError.message || "Tidak dapat memuat sesi.");
+        if (!active) return;
+        const msg = loadError?.message || "";
+        const isNetworkErr =
+          msg.includes("Gagal terhubung") ||
+          msg.includes("Failed to fetch") ||
+          msg.includes("NetworkError");
+        if (isNetworkErr) {
+          try {
+            const saved = localStorage.getItem("dolan_sessions_v1");
+            const localSessions = saved ? JSON.parse(saved) : [];
+            const mapped = localSessions.map((s) => ({
+              id: s.id,
+              nama: s.nama,
+              template: s.template === "Territory Grid" ? "rebut_sawah" : "speed_clash",
+              kuis: s.sub || "Kuis DOLAN",
+              kelas: s.kelas || "XI IPA 2",
+              mode: (s.sub || "").toLowerCase().includes("arena") ? "arena" : "latihan",
+              status: "berlangsung",
+              jadwal: new Date().toISOString(),
+              kodeRoom: s.kodeRoom,
+            }));
+            setSessions(mapped);
+            setError("");
+          } catch {
+            setError(msg || "Tidak dapat memuat sesi.");
+          }
+        } else {
+          setError(msg || "Tidak dapat memuat sesi.");
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -92,10 +138,107 @@ export default function SmartboardDashboard() {
     };
   }, [token]);
 
+  const activeClassId = selectedClassId || String(classes[0]?.id || "");
+  const students = studentsState.classId === activeClassId ? studentsState.students : [];
+
+  useEffect(() => {
+    if (!token || !activeClassId) return undefined;
+    let active = true;
+    ambilSiswaKelasGuru(token, activeClassId)
+      .then((response) => {
+        if (!active) return;
+        const studentData = response?.data;
+        if (!Array.isArray(studentData)) {
+          throw new Error("Format daftar siswa dari server tidak valid.");
+        }
+        setStudentsState({ classId: activeClassId, students: studentData });
+        setSelectedStudentId(studentData.length ? String(studentData[0].id) : "");
+      })
+      .catch((loadError) => {
+        if (active) setCodeError(loadError.message || "Tidak dapat memuat daftar siswa.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, activeClassId]);
+
+  useEffect(() => {
+    if (!redeemCode) return undefined;
+    const timer = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((redeemCode.expiresAt - Date.now()) / 1000));
+      setCodeSeconds(remaining);
+      if (remaining === 0) setRedeemCode(null);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [redeemCode]);
+
   if (!token) return <Navigate to="/smartboard" replace />;
 
   const activeSessions = sessions.filter((session) => session.status !== "selesai");
   const history = sessions.filter((session) => session.status === "selesai").slice(0, 5);
+  const issueStudentCode = async () => {
+    if (!activeClassId || !selectedStudentId) return;
+    setCodeLoading(true);
+    setCodeError("");
+    setRedeemCode(null);
+    try {
+      const response = await terbitkanKodeLoginSiswa(token, activeClassId, selectedStudentId);
+      if (!response?.data?.kodeRedeem) {
+        throw new Error("Server tidak mengembalikan kode masuk.");
+      }
+      setRedeemCode({
+        code: response.data.kodeRedeem,
+        expiresAt: Date.now() + (response.data.berlakuDalamDetik || 60) * 1000,
+      });
+      setCodeSeconds(response.data.berlakuDalamDetik || 60);
+    } catch (issueError) {
+      setCodeError(issueError.message || "Kode masuk gagal dibuat.");
+    } finally {
+      setCodeLoading(false);
+    }
+  };
+  const createClass = async (event) => {
+    event.preventDefault();
+    setSetupLoading(true);
+    setCodeError("");
+    try {
+      const response = await buatKelasGuru(token, classDraft);
+      if (!response?.data?.id) throw new Error("Server tidak mengembalikan kelas baru.");
+      setClasses((items) => [response.data, ...items]);
+      setSelectedClassId(String(response.data.id));
+      setClassDraft({ nama: "", tahunAjaran: "" });
+    } catch (createError) {
+      setCodeError(createError.message || "Kelas gagal dibuat.");
+    } finally {
+      setSetupLoading(false);
+    }
+  };
+  const createStudent = async (event) => {
+    event.preventDefault();
+    if (!activeClassId) return;
+    setSetupLoading(true);
+    setCodeError("");
+    try {
+      const response = await tambahSiswaKelasGuru(token, activeClassId, studentDraft);
+      if (!response?.data?.id) throw new Error("Server tidak mengembalikan siswa baru.");
+      const createdStudent = {
+        ...response.data,
+        tim: response.data.tim || { nama: "Komering" },
+      };
+      setStudentsState((state) => ({
+        classId: activeClassId,
+        students: state.classId === activeClassId
+          ? [...state.students, createdStudent]
+          : [createdStudent],
+      }));
+      setSelectedStudentId(String(createdStudent.id));
+      setStudentDraft({ nama: "", nis: "", timDefault: "A" });
+    } catch (createError) {
+      setCodeError(createError.message || "Siswa gagal ditambahkan.");
+    } finally {
+      setSetupLoading(false);
+    }
+  };
   const logout = () => {
     sessionStorage.removeItem(TOKEN_KEY);
     sessionStorage.removeItem(GURU_KEY);
@@ -149,6 +292,118 @@ export default function SmartboardDashboard() {
         </section>
 
         <aside className="smartboard-side-column">
+          <section className="smartboard-side-card">
+            <h2>Kode masuk siswa · 60 detik</h2>
+            {!loading && !classes.length && (
+              <form onSubmit={createClass}>
+                <p>Tambahkan kelas di database agar siswa bisa masuk dari HP.</p>
+                <label className="smartboard-code-label" htmlFor="new-class-name">Nama kelas</label>
+                <input
+                  id="new-class-name"
+                  className="smartboard-code-select"
+                  value={classDraft.nama}
+                  onChange={(event) => setClassDraft((draft) => ({ ...draft, nama: event.target.value }))}
+                  placeholder="Contoh: VII A"
+                  required
+                />
+                <label className="smartboard-code-label" htmlFor="new-class-year">Tahun ajaran</label>
+                <input
+                  id="new-class-year"
+                  className="smartboard-code-select"
+                  value={classDraft.tahunAjaran}
+                  onChange={(event) => setClassDraft((draft) => ({ ...draft, tahunAjaran: event.target.value }))}
+                  placeholder="2026/2027 · Ganjil"
+                  required
+                />
+                <button className="smartboard-primary-button smartboard-code-button" type="submit" disabled={setupLoading}>
+                  {setupLoading ? "Menyimpan…" : "Buat kelas"}
+                </button>
+              </form>
+            )}
+            <label className="smartboard-code-label" htmlFor="redeem-class">Kelas</label>
+            <select
+              id="redeem-class"
+              className="smartboard-code-select"
+              value={activeClassId}
+              onChange={(event) => {
+                setSelectedClassId(event.target.value);
+                setSelectedStudentId("");
+                setRedeemCode(null);
+                setCodeError("");
+              }}
+              disabled={!classes.length}
+            >
+              {classes.map((item) => (
+                <option key={item.id} value={item.id}>{item.nama}</option>
+              ))}
+            </select>
+            <label className="smartboard-code-label" htmlFor="redeem-student">Nama siswa</label>
+            <select
+              id="redeem-student"
+              className="smartboard-code-select"
+              value={selectedStudentId}
+              onChange={(event) => setSelectedStudentId(event.target.value)}
+              disabled={!students.length}
+            >
+              {students.map((student) => (
+                <option key={student.id} value={student.id}>{student.nama}</option>
+              ))}
+            </select>
+            {activeClassId && studentsState.classId === activeClassId && !students.length && (
+              <form onSubmit={createStudent}>
+                <p>Belum ada siswa di kelas ini. Tambahkan siswa terlebih dahulu.</p>
+                <label className="smartboard-code-label" htmlFor="new-student-name">Nama siswa</label>
+                <input
+                  id="new-student-name"
+                  className="smartboard-code-select"
+                  value={studentDraft.nama}
+                  onChange={(event) => setStudentDraft((draft) => ({ ...draft, nama: event.target.value }))}
+                  placeholder="Nama sesuai daftar kelas"
+                  required
+                />
+                <label className="smartboard-code-label" htmlFor="new-student-nis">NIS</label>
+                <input
+                  id="new-student-nis"
+                  className="smartboard-code-select"
+                  value={studentDraft.nis}
+                  onChange={(event) => setStudentDraft((draft) => ({ ...draft, nis: event.target.value }))}
+                  placeholder="Nomor induk siswa"
+                  required
+                />
+                <label className="smartboard-code-label" htmlFor="new-student-team">Tim awal</label>
+                <select
+                  id="new-student-team"
+                  className="smartboard-code-select"
+                  value={studentDraft.timDefault}
+                  onChange={(event) => setStudentDraft((draft) => ({ ...draft, timDefault: event.target.value }))}
+                >
+                  <option value="A">Komering</option>
+                  <option value="B">Ogan</option>
+                  <option value="C">Lematang</option>
+                  <option value="D">Musi</option>
+                </select>
+                <button className="smartboard-primary-button smartboard-code-button" type="submit" disabled={setupLoading}>
+                  {setupLoading ? "Menyimpan…" : "Tambah siswa"}
+                </button>
+              </form>
+            )}
+            <button
+              type="button"
+              className="smartboard-primary-button smartboard-code-button"
+              onClick={issueStudentCode}
+              disabled={!selectedStudentId || codeLoading}
+            >
+              {codeLoading ? "Membuat kode…" : "Buat kode masuk"}
+            </button>
+            {codeError && <p className="smartboard-error" role="alert">{codeError}</p>}
+            {redeemCode && (
+              <div className="smartboard-code-panel" aria-live="polite">
+                <strong className="smartboard-redeem-number">{redeemCode.code}</strong>
+                <span>Berlaku {codeSeconds} detik · hanya sekali pakai</span>
+              </div>
+            )}
+          </section>
+
           <section className="smartboard-side-card">
             <h2>Kelas aktif</h2>
             {classes.length ? (
