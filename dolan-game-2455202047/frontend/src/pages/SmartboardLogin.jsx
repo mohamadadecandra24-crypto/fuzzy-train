@@ -180,7 +180,7 @@ export default function SmartboardLogin() {
             <input
               type="password"
               autoComplete={mode === "setup" ? "new-password" : "current-password"}
-              minLength={mode === "setup" ? 12 : undefined}
+              minLength={mode === "setup" ? 6 : undefined}
               required
               value={form.password}
               onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
