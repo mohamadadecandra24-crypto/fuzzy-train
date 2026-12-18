@@ -57,6 +57,7 @@ function ArenaSmartboard({ kodePinAktif, daftarSesi, onPilihPin }) {
           mode: "arena",
           giliranTimId: 1,
           tim: timList,
+          klasemen: timList,
           petak,
           soalAktif: null,
           petakAktif: null,
