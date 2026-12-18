@@ -11,6 +11,7 @@ import Pengaturan from "./pages/Pengaturan";
 import SmartboardLogin from "./pages/SmartboardLogin";
 import SmartboardDashboard from "./pages/SmartboardDashboard";
 import SmartboardLive from "./pages/SmartboardLive";
+import AplikasiSiswa from "./pages/AplikasiSiswa";
 import "./App.css";
 
 export default function App() {
@@ -68,6 +69,7 @@ export default function App() {
           <Route path="/smartboard" element={<SmartboardLogin />} />
           <Route path="/smartboard/home" element={<SmartboardDashboard />} />
           <Route path="/smartboard/live/:kodePin" element={<SmartboardLive />} />
+          <Route path="/siswa" element={<AplikasiSiswa />} />
         </Routes>
       </HashRouter>
     </>

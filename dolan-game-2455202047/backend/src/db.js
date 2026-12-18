@@ -1,16 +1,23 @@
-import { Pool } from "pg";
+import { Pool as PgPool } from "pg";
+import mysql from "mysql2/promise";
 
 const tablesWithId = new Set([
   "bank_soal",
   "guru",
+  "jawaban",
   "jawaban_latihan",
   "jawaban_sesi",
   "kelas",
   "kode_login_siswa",
   "latihan",
+  "opsi",
   "peserta_sesi",
+  "peserta_game",
   "petak_arena",
+  "petak_sawah",
+  "sesi",
   "sesi_game",
+  "soal",
   "smartboard",
   "siswa",
   "tim_sesi",
@@ -119,44 +126,110 @@ async function runQuery(client, sql, parameters = []) {
 }
 
 function getPool() {
-  const connectionString = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
-  if (!connectionString) {
-    const error = new Error("DATABASE_URL Neon wajib diatur di Environment Variables backend.");
-    error.statusCode = 500;
-    throw error;
-  }
-
   if (!getPool.instance) {
-    getPool.instance = new Pool({
-      connectionString,
-      max: 5,
-      idleTimeoutMillis: 10_000,
-      connectionTimeoutMillis: 5_000,
-    });
+    const connectionString = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
+    if (connectionString) {
+      getPool.instance = {
+        type: "postgres",
+        client: new PgPool({
+          connectionString,
+          max: 5,
+          idleTimeoutMillis: 10_000,
+          connectionTimeoutMillis: 5_000,
+        }),
+      };
+    } else {
+      if (!process.env.DB_HOST) {
+        const error = new Error("Konfigurasi database wajib diatur: DATABASE_URL atau DB_HOST.");
+        error.statusCode = 500;
+        throw error;
+      }
+      getPool.instance = {
+        type: "mysql",
+        client: mysql.createPool({
+          host: process.env.DB_HOST,
+          port: Number(process.env.DB_PORT || 3306),
+          user: process.env.DB_USER,
+          password: process.env.DB_PASSWORD,
+          database: process.env.DB_NAME,
+          waitForConnections: true,
+          connectionLimit: 5,
+          queueLimit: 0,
+        }),
+      };
+    }
   }
-
   return getPool.instance;
 }
 
+function prepareMysqlQuery(sql) {
+  return sql
+    .replace(/NOW\(\)\s*\+\s*INTERVAL\s+'60 seconds'/gi, "NOW() + INTERVAL 60 SECOND")
+    .replace(/NOW\(\)\s*-\s*INTERVAL\s+'7 days'/gi, "NOW() - INTERVAL 7 DAY")
+    .replace(/NOW\(\)\s*-\s*INTERVAL\s+'30 days'/gi, "NOW() - INTERVAL 30 DAY")
+    .replace(/FLOOR\(EXTRACT\(EPOCH FROM \(NOW\(\) - s\.soal_dibuka_pada\)\)\)::int/gi,
+      "TIMESTAMPDIFF(SECOND, s.soal_dibuka_pada, NOW())");
+}
+
 const pool = {
+  databaseType: process.env.DATABASE_URL || process.env.NEON_DATABASE_URL ? "postgres" : "mysql",
+
   query(sql, parameters) {
-    return runQuery(getPool(), sql, parameters);
+    const database = getPool();
+    if (database.type === "postgres") {
+      return runQuery(database.client, sql, parameters);
+    }
+    return database.client.query(prepareMysqlQuery(sql), parameters).then(([rows, fields]) => {
+      if (Array.isArray(rows)) return [rows, fields];
+      return [{
+        insertId: rows.insertId,
+        affectedRows: rows.affectedRows,
+      }, fields];
+    });
   },
 
   async getConnection() {
-    const client = await getPool().connect();
+    const database = getPool();
+    if (database.type === "postgres") {
+      const client = await database.client.connect();
+      return {
+        query(sql, parameters) {
+          return runQuery(client, sql, parameters);
+        },
+        beginTransaction() {
+          return client.query("BEGIN");
+        },
+        commit() {
+          return client.query("COMMIT");
+        },
+        rollback() {
+          return client.query("ROLLBACK");
+        },
+        release() {
+          client.release();
+        },
+      };
+    }
+
+    const client = await database.client.getConnection();
     return {
       query(sql, parameters) {
-        return runQuery(client, sql, parameters);
+        return client.query(prepareMysqlQuery(sql), parameters).then(([rows, fields]) => {
+          if (Array.isArray(rows)) return [rows, fields];
+          return [{
+            insertId: rows.insertId,
+            affectedRows: rows.affectedRows,
+          }, fields];
+        });
       },
       beginTransaction() {
-        return client.query("BEGIN");
+        return client.beginTransaction();
       },
       commit() {
-        return client.query("COMMIT");
+        return client.commit();
       },
       rollback() {
-        return client.query("ROLLBACK");
+        return client.rollback();
       },
       release() {
         client.release();

@@ -1,6 +1,6 @@
 # DOLAN REST API
 
-API menggunakan Express + MySQL. Endpoint REST baru menggunakan bentuk respons:
+API menggunakan Express + PostgreSQL (Neon). Endpoint REST baru menggunakan bentuk respons:
 
 ```json
 { "data": {}, "pesan": "..." }
@@ -10,13 +10,12 @@ Jika gagal, respons berbentuk `{ "data": null, "pesan": "..." }`. Endpoint lama 
 
 ## Menjalankan database
 
-1. Jalankan `sql/00_database.sql`, `sql/01_buat_tabel.sql`, dan `sql/02_data_awal.sql`. Skrip pertama hanya membuat database; user database dibuat melalui pengaturan server/penyedia cloud, bukan kredensial bawaan di SQL.
-2. Jalankan `sql/03_api_web.sql` untuk menambahkan tabel API guru, kelas, siswa, kuis, latihan, dan laporan.
-3. Jalankan `sql/04_kode_login_siswa.sql` untuk menambahkan kode login siswa sekali pakai.
-4. Salin `dolan-game-2455202047/backend/.env.example` menjadi `.env`, lalu sesuaikan koneksi MySQL dan isi `JWT_SECRET` dengan nilai acak minimal 32 karakter.
-5. Jalankan backend dengan `npm install` lalu `npm run dev`.
+1. Di Neon SQL Editor, pilih schema `public` lalu jalankan `sql/neon_schema.sql`.
+2. Opsional: jalankan `sql/neon_seed.sql` untuk data contoh endpoint permainan lama.
+3. Salin `dolan-game-2455202047/backend/.env.example` menjadi `.env`, lalu isi `DATABASE_URL` dengan pooled connection string Neon dan `JWT_SECRET` dengan nilai acak minimal 32 karakter.
+4. Jalankan backend dengan `npm install` lalu `npm run dev`.
 
-Database default pada `.env.example` adalah `dolan_game`. Jangan commit file `.env`.
+`neon_schema.sql` memuat tabel ERD inti (`guru`, `kelas`, `siswa`, `smartboard`, `kuis`, `soal`, `opsi`, `sesi`, `peserta_sesi`, `petak_sawah`, `latihan`, `jawaban`) serta tabel/kolom kompatibilitas agar endpoint yang sudah ada tetap berjalan. Saat ini API soal dan permainan yang sudah ada masih membaca/menulis tabel kompatibilitas seperti `bank_soal`, `kuis_soal`, `metadata_soal`, `sesi_game`, `tim_sesi`, `petak_arena`, `peserta_game`, `jawaban_sesi`, dan `jawaban_latihan`; barisnya tidak otomatis disalin ke `soal`/`opsi`/`sesi`/`jawaban` ERD. Skrip ini menyiapkan kedua struktur, tetapi migrasi API penuh ke tabel ERD belum dilakukan. Jangan jalankan skrip MySQL `00`–`04` di Neon. Jangan commit file `.env`.
 
 ## Autentikasi
 
@@ -46,7 +45,7 @@ Authorization: Bearer <token>
 
 ## Smartboard di browser
 
-Buka `/#/smartboard` pada URL frontend untuk masuk atau membuat akun guru pertama. Setelah login, halaman smartboard memuat sesi dan kelas akun melalui API MySQL. Tombol **Buka di layar** membuka Arena Smartboard untuk sesi tersebut; game yang dapat dimainkan saat ini adalah Rebut Sawah/Territory Grid.
+Buka `/#/smartboard` pada URL frontend untuk masuk atau membuat akun guru pertama. Setelah login, halaman smartboard memuat sesi dan kelas akun melalui API PostgreSQL. Tombol **Buka di layar** membuka Arena Smartboard untuk sesi tersebut; game yang dapat dimainkan saat ini adalah Rebut Sawah/Territory Grid.
 
 Sesi perlu dibuat pada backend melalui `POST /api/sesi` agar tampil di daftar smartboard. Data sesi demo atau yang hanya tersimpan di `localStorage` pada halaman guru tidak otomatis muncul pada daftar API.
 

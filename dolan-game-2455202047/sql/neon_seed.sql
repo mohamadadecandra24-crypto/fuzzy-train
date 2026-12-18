@@ -72,7 +72,7 @@ ON CONFLICT (sesi_id, indeks_petak) DO UPDATE SET
   pengganda_poin = EXCLUDED.pengganda_poin,
   poin_petak = EXCLUDED.poin_petak;
 
-INSERT INTO peserta_sesi (
+INSERT INTO peserta_game (
   id, sesi_id, tim_id, nama_siswa, skor_individu, jawaban_benar, total_jawaban
 ) VALUES
   (1, 1, 1, 'Raka Pratama', 100, 1, 1),
@@ -85,5 +85,5 @@ SELECT setval(pg_get_serial_sequence('public.sesi_game', 'id'),
   GREATEST(COALESCE(MAX(id), 1), 1), MAX(id) IS NOT NULL) FROM public.sesi_game;
 SELECT setval(pg_get_serial_sequence('public.tim_sesi', 'id'),
   GREATEST(COALESCE(MAX(id), 1), 1), MAX(id) IS NOT NULL) FROM public.tim_sesi;
-SELECT setval(pg_get_serial_sequence('public.peserta_sesi', 'id'),
-  GREATEST(COALESCE(MAX(id), 1), 1), MAX(id) IS NOT NULL) FROM public.peserta_sesi;
+SELECT setval(pg_get_serial_sequence('public.peserta_game', 'id'),
+  GREATEST(COALESCE(MAX(id), 1), 1), MAX(id) IS NOT NULL) FROM public.peserta_game;

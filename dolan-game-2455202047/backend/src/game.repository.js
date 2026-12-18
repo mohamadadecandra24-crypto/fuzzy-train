@@ -239,7 +239,7 @@ export async function semuaSesi() {
     "SELECT * FROM tim_sesi ORDER BY sesi_id DESC, urutan ASC"
   );
   const [pesertaCountRows] = await pool.query(
-    "SELECT sesi_id, COUNT(*) AS jumlah_peserta FROM peserta_sesi GROUP BY sesi_id"
+    "SELECT sesi_id, COUNT(*) AS jumlah_peserta FROM peserta_game GROUP BY sesi_id"
   );
 
   const timMap = new Map();
@@ -444,7 +444,7 @@ export async function detailSesi(pinOrId) {
 
   const [pesertaRows] = await pool.query(
     `SELECT ps.*, t.nama_tim, t.warna AS warna_tim, t.ikon AS ikon_tim
-     FROM peserta_sesi ps
+     FROM peserta_game ps
      JOIN tim_sesi t ON ps.tim_id = t.id
      WHERE ps.sesi_id = ?
      ORDER BY ps.skor_individu DESC, ps.id ASC`,
@@ -457,7 +457,7 @@ export async function detailSesi(pinOrId) {
             ps.nama_siswa, b.pertanyaan
      FROM jawaban_sesi j
      JOIN tim_sesi t ON j.tim_id = t.id
-     LEFT JOIN peserta_sesi ps ON j.peserta_id = ps.id
+     LEFT JOIN peserta_game ps ON j.peserta_id = ps.id
      JOIN bank_soal b ON j.soal_id = b.id
      WHERE j.sesi_id = ?
      ORDER BY j.id DESC
@@ -727,7 +727,7 @@ export async function gabungSesi({ kodePin, namaSiswa, timId }) {
   }
 
   const [existingPeserta] = await pool.query(
-    `SELECT id FROM peserta_sesi
+    `SELECT id FROM peserta_game
      WHERE sesi_id = ? AND tim_id = ? AND LOWER(nama_siswa) = LOWER(?)
      LIMIT 1`,
     [sesi.id, timTerpilih.id, nama]
@@ -738,7 +738,7 @@ export async function gabungSesi({ kodePin, namaSiswa, timId }) {
     pesertaId = existingPeserta[0].id;
   } else {
     const [insertRes] = await pool.query(
-      "INSERT INTO peserta_sesi (sesi_id, tim_id, nama_siswa) VALUES (?, ?, ?)",
+      "INSERT INTO peserta_game (sesi_id, tim_id, nama_siswa) VALUES (?, ?, ?)",
       [sesi.id, timTerpilih.id, nama]
     );
     pesertaId = insertRes.insertId;
@@ -746,7 +746,7 @@ export async function gabungSesi({ kodePin, namaSiswa, timId }) {
 
   const [pesertaRows] = await pool.query(
     `SELECT ps.*, t.nama_tim, t.warna AS warna_tim, t.ikon AS ikon_tim
-     FROM peserta_sesi ps
+     FROM peserta_game ps
      JOIN tim_sesi t ON ps.tim_id = t.id
      WHERE ps.id = ? LIMIT 1`,
     [pesertaId]
@@ -845,7 +845,7 @@ export async function kirimJawaban({
 
     if (pesertaId) {
       await conn.query(
-        `UPDATE peserta_sesi
+        `UPDATE peserta_game
          SET skor_individu = skor_individu + ?,
              jawaban_benar = jawaban_benar + ?,
              total_jawaban = total_jawaban + 1
@@ -892,7 +892,7 @@ export async function kirimJawaban({
     if (pesertaId) {
       const [pRows] = await pool.query(
         `SELECT ps.*, t.nama_tim, t.warna AS warna_tim, t.ikon AS ikon_tim
-         FROM peserta_sesi ps
+         FROM peserta_game ps
          JOIN tim_sesi t ON ps.tim_id = t.id
          WHERE ps.id = ? LIMIT 1`,
         [Number(pesertaId)]
@@ -927,7 +927,7 @@ export async function kirimJawaban({
 export async function riwayatPeserta(pesertaId) {
   const [pesertaRows] = await pool.query(
     `SELECT ps.*, t.nama_tim, t.warna AS warna_tim, t.ikon AS ikon_tim, t.skor AS skor_tim
-     FROM peserta_sesi ps
+     FROM peserta_game ps
      JOIN tim_sesi t ON ps.tim_id = t.id
      WHERE ps.id = ? LIMIT 1`,
     [Number(pesertaId)]

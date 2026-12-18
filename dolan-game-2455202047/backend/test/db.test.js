@@ -18,6 +18,14 @@ test("adds RETURNING id for inserts into identity tables", () => {
     preparePostgresQuery("INSERT INTO guru (nama) VALUES (?)"),
     "INSERT INTO guru (nama) VALUES ($1) RETURNING id"
   );
+  assert.equal(
+    preparePostgresQuery("INSERT INTO peserta_game (nama_siswa) VALUES (?)"),
+    "INSERT INTO peserta_game (nama_siswa) VALUES ($1) RETURNING id"
+  );
+  assert.equal(
+    preparePostgresQuery("INSERT INTO soal (kuis_id, teks, tipe) VALUES (?, ?, ?)"),
+    "INSERT INTO soal (kuis_id, teks, tipe) VALUES ($1, $2, $3) RETURNING id"
+  );
 });
 
 test("does not add RETURNING id to tables with composite or non-id keys", () => {

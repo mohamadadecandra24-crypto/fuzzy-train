@@ -5,13 +5,14 @@ const BASE_URL = configuredApiUrl.endsWith("/api")
 
 async function request(path, options = {}) {
   let res;
+  const { headers, ...fetchOptions } = options;
   try {
     res = await fetch(`${BASE_URL}${path}`, {
+      ...fetchOptions,
       headers: {
         "Content-Type": "application/json",
-        ...(options.headers || {}),
+        ...(headers || {}),
       },
-      ...options,
     });
   } catch {
     throw new Error(
@@ -149,5 +150,89 @@ export function ambilSesiGuru(token) {
 export function ambilKelasGuru(token) {
   return request("/kelas", {
     headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export function buatKelasGuru(token, payload) {
+  return request("/kelas", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function ambilSiswaKelasGuru(token, kelasId) {
+  return request(`/kelas/${kelasId}/siswa`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export function tambahSiswaKelasGuru(token, kelasId, payload) {
+  return request(`/kelas/${kelasId}/siswa`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function terbitkanKodeLoginSiswa(token, kelasId, siswaId) {
+  return request(`/kelas/${kelasId}/siswa/${siswaId}/kode-login`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export function masukSiswa(payload) {
+  return request("/mobile/masuk", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function ambilBerandaSiswa(token) {
+  return request("/mobile/beranda", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export function ambilLatihanSiswa(token) {
+  return request("/mobile/latihan", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export function mulaiLatihanSiswa(token, kuisId) {
+  return request(`/mobile/latihan/${kuisId}/mulai`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export function kirimJawabanLatihanSiswa(token, percobaanId, payload) {
+  return request(`/mobile/latihan/percobaan/${percobaanId}/jawab`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function ambilHasilLatihanSiswa(token, percobaanId) {
+  return request(`/mobile/latihan/percobaan/${percobaanId}/hasil`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export function ambilPeringkatSiswa(token, periode = "minggu") {
+  const params = new URLSearchParams({ periode });
+  return request(`/mobile/peringkat?${params}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export function gabungSesiMobile(token, kodeRoom) {
+  return request("/mobile/sesi/gabung", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ kodeRoom }),
   });
 }
