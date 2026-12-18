@@ -535,8 +535,28 @@ export default function AplikasiSiswa() {
           setStudent((current) => current || homeResponse.data?.siswa);
           setError("");
         }
-      } catch (loadError) {
-        if (active) setError(loadError.message || "Data beranda tidak dapat dimuat.");
+      } catch {
+        if (!active) return;
+        try {
+          const saved = localStorage.getItem("dolan_sessions_v1");
+          const localSessions = saved ? JSON.parse(saved) : [];
+          const mapped = localSessions.map((s) => ({
+            id: s.id,
+            nama: s.nama,
+            kuis: s.sub || "Kuis DOLAN",
+            mode: (s.sub || "").toLowerCase().includes("arena") ? "arena" : "latihan",
+            status: "berlangsung",
+            kodeRoom: s.kodeRoom || "615207",
+          }));
+          setDashboard({
+            statistik: { totalJawab: 0, totalBenar: 0, totalPoin: 0 },
+            sesiAktif: mapped,
+            latihanTerakhir: null,
+          });
+          setError("");
+        } catch {
+          setError("Data beranda tidak dapat dimuat.");
+        }
       }
     };
     refresh();
