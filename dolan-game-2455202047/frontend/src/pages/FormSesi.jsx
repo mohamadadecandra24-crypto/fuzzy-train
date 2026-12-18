@@ -7,6 +7,11 @@ export default function FormSesi() {
   const [kelas, setKelas] = useState("XI IPA 2");
   const [bab, setBab] = useState("Bab 3 · Barisan dan deret");
   const [jumlahSoal, setJumlahSoal] = useState(10);
+  const [jadwal, setJadwal] = useState(() => {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    return now.toISOString().slice(0, 16);
+  });
   const [template, setTemplate] = useState("Speed Clash");
   const [mode, setMode] = useState("Latihan");
 
@@ -42,6 +47,10 @@ export default function FormSesi() {
               <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13 }}>
                 <span>Jumlah soal</span>
                 <input type="number" value={jumlahSoal} onChange={(e) => setJumlahSoal(Number(e.target.value))} style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border-light)" }} />
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13 }}>
+                <span>Jadwal mulai (tanggal & jam)</span>
+                <input type="datetime-local" value={jadwal} onChange={(e) => setJadwal(e.target.value)} style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--border-light)" }} />
               </label>
             </div>
           </section>
@@ -124,7 +133,7 @@ export default function FormSesi() {
                     sub: `${bab} · mode ${mode}`,
                     template,
                     kelas,
-                    jadwal: "Hari ini, sekarang",
+                    jadwal: jadwal || new Date().toISOString(),
                     status: "Berlangsung",
                     kodeRoom,
                     jumlahSoal,
