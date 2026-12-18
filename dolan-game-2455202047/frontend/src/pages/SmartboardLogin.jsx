@@ -58,6 +58,7 @@ export default function SmartboardLogin() {
         const saved = localStorage.getItem("dolan_teacher_accounts_v1");
         const accounts = saved ? JSON.parse(saved) : [];
         const emailLower = (form.email || "").trim().toLowerCase();
+        const passClean = (form.password || "").trim();
 
         if (mode === "setup") {
           if (accounts.some((a) => a.email.toLowerCase() === emailLower)) {
@@ -69,7 +70,7 @@ export default function SmartboardLogin() {
             id: Date.now(),
             nama: form.nama.trim() || "Guru",
             email: emailLower,
-            password: form.password,
+            password: passClean,
             mataPelajaran: form.mataPelajaran || "Matematika",
             sekolah: form.sekolah.trim() || "Sekolah",
           };
@@ -82,7 +83,9 @@ export default function SmartboardLogin() {
           navigate("/smartboard/home", { replace: true });
         } else {
           const found = accounts.find(
-            (a) => a.email.toLowerCase() === emailLower && a.password === form.password
+            (a) =>
+              a.email.toLowerCase() === emailLower &&
+              (a.password || "").trim() === passClean
           );
           if (!found) {
             setError("Email atau kata sandi salah, atau akun belum dibuat.");
