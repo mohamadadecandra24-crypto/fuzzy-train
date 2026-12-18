@@ -126,6 +126,13 @@ export default function SmartboardDashboard() {
             kodeRoom: s.kodeRoom || "615207",
           }));
           setSessions(mapped);
+          setClasses([
+            { id: 1, nama: "XI IPA 2", tahunAjaran: "2025/2026 Genap", kodeGabung: "KLS-7Q2", jumlahSiswa: 8 },
+            { id: 2, nama: "XI IPA 1", tahunAjaran: "2025/2026 Genap", kodeGabung: "KLS-4M8", jumlahSiswa: 0 },
+            { id: 3, nama: "X IPA 1", tahunAjaran: "2025/2026 Genap", kodeGabung: "KLS-9T5", jumlahSiswa: 0 },
+            { id: 4, nama: "X IPS 1", tahunAjaran: "2025/2026 Genap", kodeGabung: "KLS-3416", jumlahSiswa: 0 },
+            { id: 5, nama: "X MTK", tahunAjaran: "2026/2027 Ganjil", kodeGabung: "KLS-0131", jumlahSiswa: 0 },
+          ]);
           setError("");
         } catch {
           setError("Tidak dapat memuat sesi lokal.");
