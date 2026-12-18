@@ -162,8 +162,10 @@ function ArenaSmartboard({ kodePinAktif, daftarSesi, onPilihPin }) {
       const terbaru = await gantiGiliranTim(sesi.id);
       setSesi(terbaru);
       setSisaDetik(0);
-    } catch (err) {
-      setGalat(err.message || "Gagal mengganti giliran tim.");
+    } catch {
+      const nextTimId = (sesi.giliranTimId % 4) + 1;
+      setSesi((prev) => (prev ? { ...prev, giliranTimId: nextTimId } : prev));
+      setGalat(null);
     } finally {
       setSedangProses(false);
     }

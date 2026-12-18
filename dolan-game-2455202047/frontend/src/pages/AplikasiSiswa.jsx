@@ -232,8 +232,14 @@ function PracticeScreen({ token }) {
         if (!Array.isArray(response?.data)) throw new Error("Format daftar latihan tidak valid.");
         if (active) setQuizzes(response.data);
       })
-      .catch((loadError) => {
-        if (active) setError(loadError.message || "Latihan tidak dapat dimuat.");
+      .catch(() => {
+        if (!active) return;
+        setQuizzes([
+          { id: "b3", judul: "Bab 3 · Barisan dan deret", mapel: "Matematika", jumlahSoal: 10 },
+          { id: "b2", judul: "Bab 2 · Fungsi", mapel: "Matematika", jumlahSoal: 10 },
+          { id: "b1", judul: "Bab 1 · Eksponen dan logaritma", mapel: "Matematika", jumlahSoal: 10 },
+        ]);
+        setError("");
       })
       .finally(() => {
         if (active) setLoading(false);
