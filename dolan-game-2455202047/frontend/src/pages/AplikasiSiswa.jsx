@@ -540,7 +540,18 @@ export default function AplikasiSiswa() {
         try {
           const saved = localStorage.getItem("dolan_sessions_v1");
           const localSessions = saved ? JSON.parse(saved) : [];
-          const mapped = localSessions.map((s) => ({
+          const source =
+            Array.isArray(localSessions) && localSessions.length > 0
+              ? localSessions
+              : [
+                  {
+                    id: 101,
+                    nama: "Rebut Sawah · Bab 3",
+                    sub: "Bab 3 · Barisan dan deret · mode Arena",
+                    kodeRoom: "615207",
+                  },
+                ];
+          const mapped = source.map((s) => ({
             id: s.id,
             nama: s.nama,
             kuis: s.sub || "Kuis DOLAN",
